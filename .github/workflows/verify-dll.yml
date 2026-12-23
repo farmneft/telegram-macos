@@ -1,0 +1,48 @@
+name: Verify Windows call engine packaging
+on:
+  push:
+    branches: [ci-2838-dll-check]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Parse build script and run export tests
+        working-directory: tools/portable-client/tgcalls-windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          [void][scriptblock]::Create((Get-Content build.ps1 -Raw))
+          python -B -m unittest -v test_check_exports
+      - name: Build a test DLL with MSVC
+        working-directory: tools/portable-client/tgcalls-windows
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64
+          mkdir fixture\include
+          mkdir fixture\src\out\windows-x64
+          echo __declspec(dllexport) void call_engine_fixture(void); > fixture\include\call_engine.h
+          echo #include "include/call_engine.h" > fixture\test.c
+          echo void call_engine_fixture(void) {} >> fixture\test.c
+          cl /nologo /LD fixture\test.c /link /OUT:fixture\src\out\windows-x64\call_engine.dll
+      - name: Exercise the actual export check and packaging block
+        working-directory: tools/portable-client/tgcalls-windows
+        shell: pwsh
+        run: |
+          $code = Get-Content build.ps1 -Raw
+          $start = $code.LastIndexOf('if ($hasEngine) {')
+          $end = $code.LastIndexOf('} finally {')
+          $code.Substring($start, $end - $start) | Set-Content verify.ps1
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $Root = (Resolve-Path fixture).Path
+          $engine = $Root
+          $hasEngine = $true
+          $targets = @('x64')
+          ./verify.ps1
+          Get-Item fixture/engine-x64/call_engine.dll,fixture/engine-x64/call_engine.lib

@@ -88,3 +88,19 @@ rtc_executable("tgcalls_lifecycle_smoke") {
     "//rtc_base/win:scoped_com_initializer",
   ]
 }
+
+if (path_exists("CCallEngine/include/call_engine.h")) {
+  rtc_shared_library("call_engine") {
+    sources = [
+      "CCallEngine/call_audio.cpp",
+      "CCallEngine/call_engine.cpp",
+      "CCallEngine/call_video.cpp",
+    ]
+    include_dirs = [ "CCallEngine/include" ]
+    defines = [ "CALL_ENGINE_BUILD" ]
+    deps = [
+      ":tgcalls",
+      "//:webrtc",
+    ]
+  }
+}

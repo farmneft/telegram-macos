@@ -1,0 +1,23 @@
+name: Sticker integration preflight
+on:
+  push:
+    branches: [ci-2848-swift62]
+permissions:
+  contents: read
+jobs:
+  scene:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          git config --local submodule.packages/Loom.url https://github.com/TelegramMessenger/Loom.git
+          git submodule update --init --depth 1 -- packages/Loom
+      - name: Run SceneKit tests in the PlatformMac package
+        run: |
+          export DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app/Contents/Developer | sort -V | tail -1)
+          test -d "$DEVELOPER_DIR"
+          swift --version
+          swift test --package-path packages/PlatformMac --filter SceneAnimationTests

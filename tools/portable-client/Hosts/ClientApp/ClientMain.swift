@@ -242,9 +242,27 @@ final class ClientMain {
 
     private static let thumbnail = "client-attached:"
 
+    private func attachmentDestination() -> PeerAndThreadId? {
+        guard let place, header.writable, header.attachable, !header.isClosed else { return nil }
+        guard drafts[place]?.edit == nil else {
+            notice("Chat.Edit.Attach.Error")
+            return nil
+        }
+        return place
+    }
+
+    func paste(_ offer: ClientPaste) {
+        guard let place = attachmentDestination() else { return }
+        switch offer {
+        case let .files(files): attachments.add(files, to: place, asPhotos: true)
+        case let .png(data): attachments.addPhoto(data, to: place)
+        case let .dib(data): attachments.addPhoto(data, format: .windowsDIB, to: place)
+        case .text: break
+        }
+    }
+
     private func attach(_ files: [URL]? = nil) {
-        guard let place, header.writable, header.attachable, !header.isClosed else { return }
-        guard drafts[place]?.edit == nil else { return notice("Chat.Edit.Attach.Error") }
+        guard let place = attachmentDestination() else { return }
         if let files { return attachments.add(files, to: place, asPhotos: true) }
         let choices: [Value] = [["title": .string(labels.text("InputAttach.Popover.Photo")), "icon": "menu_shared_media", "id": "photo"], ["title": .string(labels.text("InputAttach.Popover.File")), "icon": "menu_file", "id": "file"]]
         app.choose(choices) { [weak self] in self?.attachments.choose(for: place, asPhotos: $0.asString == "photo") }

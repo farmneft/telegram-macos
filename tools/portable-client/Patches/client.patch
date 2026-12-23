@@ -3247,3 +3247,49 @@
 +        assert_eq!(sent(&png(halves(64, 64)), 10), REFUSED);
 +    }
 +}
+--- a/Sources/ClientApp/Desktop/WindowsClipboard+Clipboard.swift
++++ b/Sources/ClientApp/Desktop/WindowsClipboard+Clipboard.swift
+@@ -3,12 +3,14 @@
+
+ enum Format: UInt32 {
+     case text, url, files, png
++    case dib = 6, dibV5 = 7
+
+     var limit: Int {
+         switch self {
+         case .text, .files: return 4 << 20
+         case .url: return 128 << 10
+         case .png: return 16 << 20
++        case .dib, .dibV5: return 32 << 20
+         }
+     }
+ }
+--- a/host/gpui/src/desktop/clipboard.rs
++++ b/host/gpui/src/desktop/clipboard.rs
+@@ -1,5 +1,8 @@
+ use clipboard_win::{formats, raw};
+ use safer_ffi::prelude::*;
++
++const CF_DIB: u32 = 8;
++const CF_DIBV5: u32 = 17;
+
+ fn format(kind: u32) -> Option<u32> {
+     match kind {
+@@ -7,6 +10,8 @@
+         1 => Some(raw::register_format("UniformResourceLocatorW")?.get()),
+         2 => Some(formats::CF_HDROP),
+         3 => Some(raw::register_format("PNG")?.get()),
++        6 => Some(CF_DIB),
++        7 => Some(CF_DIBV5),
+         _ => None,
+     }
+ }
+@@ -30,5 +35,7 @@
+
+ #[ffi_export]
+ pub fn loom_clipboard_write(kind: u32, bytes: c_slice::Ref<'_, u8>) -> bool {
+-    !bytes.is_empty() && format(kind).is_some_and(|id| raw::set_without_clear(id, &bytes).is_ok())
++    !matches!(kind, 6 | 7)
++        && !bytes.is_empty()
++        && format(kind).is_some_and(|id| raw::set_without_clear(id, &bytes).is_ok())
+ }

@@ -6,6 +6,7 @@ import text
 state stage = "loading"
 state chat = nil
 state draft = ""
+state composerFocused = false
 state notice = ""
 state dialog = nil
 state menu = nil
@@ -307,6 +308,7 @@ ZStack(alignment: .topLeading) {
                         VStack(spacing: 0) {
                             PlainTextInput(text: $draft, placeholder: l10n("Messages.Placeholder.SentMessage"), fill: "clear").lineLimit(8).fillWidth().disabled(covered())
                                 .accessibility(l10n("Messages.Placeholder.SentMessage")).id("draft")
+                                .onFocus { composerFocused = focused }
                                 .onChange { emit("typing", draft) }.onTap { submit() }
                         }.padding(h: 6, v: 2).fillWidth().background("surface").cornerRadius(16)
                         IconAction(image: "icon.chatSendMessage", size: 32, enabled: canSend()).cornerRadius(16, curve: "circular").hoverColor("track").accessibility(l10n("Modal.Send"), role: "button").id("send")

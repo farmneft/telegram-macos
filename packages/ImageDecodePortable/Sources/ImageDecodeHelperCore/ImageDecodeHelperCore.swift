@@ -9,16 +9,22 @@ public final class ImageDecodeHelperCore {
 
     private let decoder: Decoder
     private let photo: PhotoEncoder
+    private let decodeDIB: (Data) -> Data?
 
-    public init(decoder: @escaping Decoder, photo: @escaping PhotoEncoder = { _, _ in .failure(.unsupportedInput) }) {
+    public init(decoder: @escaping Decoder, photo: @escaping PhotoEncoder = { _, _ in .failure(.unsupportedInput) }, decodeDIB: @escaping (Data) -> Data? = { _ in nil }) {
         self.decoder = decoder
         self.photo = photo
+        self.decodeDIB = decodeDIB
     }
 
     public func answer(_ request: IsolatedHelperRequest, isCancelled: () -> Bool = { false }) -> Result<Data, IsolatedFailureCode> {
         if request.operation == .photoEncode {
             guard let wanted = PhotoRequest(request.payload) else { return .failure(.malformedInput) }
-            return photo(wanted.input, wanted.maximumEdge).map { $0.encode() }
+            if isCancelled() { return .failure(.cancelled) }
+            let input = wanted.format == .windowsDIB ? decodeDIB(wanted.input) : wanted.input
+            guard let input else { return .failure(.unsupportedInput) }
+            if isCancelled() { return .failure(.cancelled) }
+            return photo(input, wanted.maximumEdge).map { $0.encode() }
         }
         guard request.operation == .imageDecode, let decode = ImageDecodeRequest(request.payload) else { return .failure(.malformedInput) }
         guard let image = decoder(decode.input, Double(decode.frameMilliseconds) / 1000) else { return .failure(.unsupportedInput) }

@@ -51,6 +51,9 @@ final class ClientLinkTests: XCTestCase {
         run.app.visit(link)
         try run.tap("modal-primary")
         try run.settle("closed sticker sheet") { run.app.screens["modal"] == nil }
+        try run.settle("sticker installation notice") { run.dialog.contains("Sample Thumb") }
+        try run.tap("dialog-ok")
+        try run.settle("dismissed installation notice") { run.dialog.isEmpty }
         XCTAssertEqual(first(postbox.transaction { transaction in
             transaction.getItemCollectionItems(collectionId: pack).count
         }), 1)

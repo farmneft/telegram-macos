@@ -29,7 +29,7 @@ let package = Package(
         .target(name: "PlatformColorMac", dependencies: [.product(name: "PlatformServices", package: "PlatformServices")]),
         .target(name: "MacKeyboardLayout"),
         .target(name: "PlatformMacSystem"),
-        .target(name: "PlatformModelMac", linkerSettings: [.linkedFramework("SceneKit")]),
+        .target(name: "PlatformModelMac", linkerSettings: [.linkedFramework("SceneKit", .when(platforms: [.macOS]))]),
         .testTarget(name: "PlatformModelMacTests", dependencies: ["PlatformModelMac"]),
         .target(
             name: "IsolatedBulk",

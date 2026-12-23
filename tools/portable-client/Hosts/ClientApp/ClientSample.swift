@@ -109,6 +109,20 @@ enum ClientSample {
         let info = StickerPackCollectionInfo(id: pack, flags: [], accessHash: 0, title: "Emoji", shortName: "emoji", thumbnail: nil, thumbnailFileId: nil, immediateThumbnailData: nil, hash: 1, count: 1)
         let item = StickerPackItem(index: ItemCollectionItemIndex(index: 0, id: thumbsUp), file: sticker(thumbsUp, Namespaces.Media.CloudFile, .Sticker(displayText: "👍", packReference: nil, maskData: nil)), indexKeys: [MemoryBuffer(data: Data("👍".utf8))])
         transaction.replaceItemCollections(namespace: pack.namespace, itemCollections: [(pack, info, [item])])
+
+        // Short-name links can open both kinds of pack before either is installed.
+        func cache(_ name: String, title: String, id: ItemCollectionId, item: StickerPackItem) {
+            let info = StickerPackCollectionInfo(id: id, flags: id.namespace == Namespaces.ItemCollection.CloudEmojiPacks ? [.isEmoji] : [],
+                                                accessHash: 0, title: title, shortName: name, thumbnail: nil, thumbnailFileId: nil,
+                                                immediateThumbnailData: nil, hash: 1, count: 1)
+            guard let entry = CodableEntry(CachedStickerPack(info: info, items: [item], hash: info.hash)) else { return }
+            let key = CachedStickerPack.cacheKey(shortName: name.lowercased())
+            transaction.putItemCacheEntry(id: ItemCacheEntryId(collectionId: Namespaces.CachedItemCollection.cachedStickerPacks, key: key), entry: entry)
+        }
+        cache("SampleThumb", title: "Sample Thumb", id: ItemCollectionId(namespace: Namespaces.ItemCollection.CloudStickerPacks, id: 4271), item: item)
+        let diamond = sticker(emoji, Namespaces.Media.CloudFile, .CustomEmoji(isPremium: false, isSingleColor: false, alt: "💎", packReference: nil))
+        cache("SampleDiamond", title: "Sample Diamond", id: ItemCollectionId(namespace: Namespaces.ItemCollection.CloudEmojiPacks, id: 4272),
+              item: StickerPackItem(index: ItemCollectionItemIndex(index: 0, id: emoji), file: diamond, indexKeys: [MemoryBuffer(data: Data("💎".utf8))]))
     }
 
     static func user(_ id: Int64, _ name: String, phone: String? = nil, username: String? = nil, online: Bool = false, photo: Int64? = nil, isBot: Bool = false) -> (peer: TelegramUser, online: Bool) {

@@ -73,6 +73,8 @@ The package holds the folder's name as its top folder, so name it like `Telegram
 ```sh
 ClientApp --root <folder>             # signs in on the test servers and keeps its data in <folder>
 ClientApp --root <folder> --sample    # a made-up local database, no network
+ClientApp --root <folder> --sample https://t.me/addstickers/SampleThumb
+ClientApp --root <folder> --sample "tg://addemoji?set=SampleDiamond"
 ```
 
 `ClientApp` looks for the `app` folder of the staged tree beside itself or above it; `--documents <tree>/app/fixtures` points at it. The LoomDesktop options `--size`, `--theme Night`, `--shot out.png`, `--click x,y`, `--type text`, `--key enter`, `--select x,y,x2,y2,1` (a mouse drag) and `--wait seconds` work too.

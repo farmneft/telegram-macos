@@ -1,7 +1,7 @@
 name: Windows tgcalls static build and lifecycle test
 on:
   push:
-    branches: [ci-2838-tgcalls-lifecycle]
+    branches: [ci-2838-tgcalls-bootstrap]
 permissions:
   contents: read
 jobs:
@@ -24,6 +24,8 @@ jobs:
           New-Item -ItemType Directory C:/rtc | Out-Null
           Set-Location C:/rtc
           git clone --depth 1 https://chromium.googlesource.com/chromium/tools/depot_tools.git depot_tools
+          & C:/rtc/depot_tools/bootstrap/win_tools.bat
+          Get-Item C:/rtc/depot_tools/python3_bin_reldir.txt
           git init owt
           git -C owt remote add origin https://github.com/macosswift/tg_owt.git
           git -C owt fetch --depth 1 origin cb21243c395c3dc28642c19fb7e8d8fd6f01acae
@@ -93,9 +95,9 @@ jobs:
           rtc_build_tools = false
           symbol_level = 0
           "@ | Set-Content -Encoding ascii "$out/args.gn"
-            gn gen $out
-            gn desc $out //:webrtc outputs
-            gn desc $out //tgcalls-windows:tgcalls outputs
+            & ./buildtools/win/gn.exe gen $out
+            & ./buildtools/win/gn.exe desc $out //:webrtc outputs
+            & ./buildtools/win/gn.exe desc $out //tgcalls-windows:tgcalls outputs
           }
       - name: Build the x64 archives and run the lifecycle test
         shell: pwsh

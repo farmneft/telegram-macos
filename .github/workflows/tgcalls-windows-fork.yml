@@ -1,0 +1,115 @@
+name: Windows tgcalls static build and lifecycle test
+on:
+  push:
+    branches: [ci-2838-tgcalls-lifecycle]
+permissions:
+  contents: read
+jobs:
+  webrtc:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    env:
+      DEPOT_TOOLS_WIN_TOOLCHAIN: '0'
+      DEPOT_TOOLS_UPDATE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch WebRTC source and build tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          git config --global core.longpaths true
+          New-Item -ItemType Directory C:/rtc | Out-Null
+          Set-Location C:/rtc
+          git clone --depth 1 https://chromium.googlesource.com/chromium/tools/depot_tools.git depot_tools
+          git init owt
+          git -C owt remote add origin https://github.com/macosswift/tg_owt.git
+          git -C owt fetch --depth 1 origin cb21243c395c3dc28642c19fb7e8d8fd6f01acae
+          git -C owt archive --format=tar --output=C:/rtc/webrtc.tar FETCH_HEAD src
+          New-Item -ItemType Directory seed | Out-Null
+          tar -xf webrtc.tar --strip-components=1 -C seed
+          git -C seed init
+          git -C seed -c core.autocrlf=false add -f -A
+          git -C seed -c user.name='CI' -c user.email='ci@users.noreply.github.com' commit -qm 'Materialize pinned WebRTC subtree'
+          git -C depot_tools rev-parse HEAD
+          git -C owt rev-parse FETCH_HEAD
+          'C:/rtc/depot_tools' | Out-File -Encoding utf8 -Append $env:GITHUB_PATH
+      - name: Sync the pinned GN dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          Set-Location C:/rtc
+          git clone --no-hardlinks C:/rtc/seed src
+          @'
+          solutions = [{
+              "name": "src",
+              "url": "C:/rtc/seed",
+              "deps_file": "DEPS",
+              "managed": False,
+              "custom_deps": {},
+              "custom_vars": {"checkout_configuration": "minimal"},
+          }]
+          '@ | Set-Content -Encoding ascii .gclient
+          gclient.bat sync --no-history --nohooks --jobs=8
+          gclient.bat runhooks
+      - name: Stage tgcalls and its native Windows target
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          Set-Location C:/rtc
+          git init calls
+          git -C calls remote add origin https://github.com/TelegramMessenger/tgcalls.git
+          git -C calls fetch --depth 1 origin 15d8b7405754b39d4165f87ed31a3039f1e770a7
+          git -C calls archive --format=tar --output=C:/rtc/calls.tar FETCH_HEAD tgcalls
+          $target = 'C:/rtc/src/tgcalls-windows'
+          New-Item -ItemType Directory $target | Out-Null
+          tar -xf calls.tar -C $target
+          Copy-Item "$env:GITHUB_WORKSPACE/.github/tgcalls-ci/*" -Destination $target
+          @'
+          group("tgcalls_windows") {
+            deps = [ "//tgcalls-windows:tgcalls_lifecycle_smoke" ]
+          }
+          '@ | Add-Content -Encoding ascii C:/rtc/src/BUILD.gn
+      - name: Generate the x64 and ARM64 build graphs
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          Set-Location C:/rtc/src
+          foreach ($arch in @('x64', 'arm64')) {
+            $out = "out/windows-$arch"
+            New-Item -ItemType Directory $out -Force | Out-Null
+            @"
+          target_os = "win"
+          target_cpu = "$arch"
+          is_debug = false
+          is_component_build = false
+          rtc_include_tests = false
+          rtc_build_examples = false
+          rtc_build_tools = false
+          symbol_level = 0
+          "@ | Set-Content -Encoding ascii "$out/args.gn"
+            gn gen $out
+            gn desc $out //:webrtc outputs
+            gn desc $out //tgcalls-windows:tgcalls outputs
+          }
+      - name: Build the x64 archives and run the lifecycle test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          Set-Location C:/rtc/src
+          autoninja.bat -C out/windows-x64 webrtc tgcalls_windows
+          & ./out/windows-x64/tgcalls_lifecycle_smoke.exe
+          Get-Item out/windows-x64/obj/webrtc.lib | Format-List Name,Length
+      - name: Build the ARM64 archives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          Set-Location C:/rtc/src
+          autoninja.bat -C out/windows-arm64 webrtc tgcalls_windows

@@ -3,7 +3,7 @@ import Foundation
 final class HeadlessPlatform: PlatformServicing {
     let workspace: PlatformWorkspace = HeadlessWorkspace()
     let accessibility: PlatformAccessibility = HeadlessWorkspace()
-    let pasteboard: PlatformPasteboard = MemoryPasteboard()
+    let pasteboard: PlatformPasteboard
     let screens: PlatformScreens = HeadlessScreens()
     let formulaFonts: PlatformFormulaFonts = HeadlessFormulaFonts()
     let cursor: PlatformCursor = HeadlessFeedback()
@@ -26,7 +26,9 @@ final class HeadlessPlatform: PlatformServicing {
     private let isolatedHelpers: IsolatedBackend
     private var isolatedServices: [String: IsolatedService] = [:]
 
-    init(windows: HeadlessWindows = HeadlessWindows(), isolatedHelpers: IsolatedBackend = HeadlessIsolatedHelpers(), speech: PlatformSpeech = HeadlessSpeech()) {
+    init(windows: HeadlessWindows = HeadlessWindows(), isolatedHelpers: IsolatedBackend = HeadlessIsolatedHelpers(), speech: PlatformSpeech = HeadlessSpeech(),
+         pasteboard: PlatformPasteboard = MemoryPasteboard()) {
+        self.pasteboard = pasteboard
         self.isolatedHelpers = isolatedHelpers
         self.speech = speech
         let application = HeadlessApplication(windows: windows)

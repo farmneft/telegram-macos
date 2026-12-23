@@ -165,9 +165,10 @@ final class IsolatedProcessTests: XCTestCase {
 
     #if os(Linux)
     func testTheInstalledPlatformParsesInTheSandbox() {
-        let previous = Platform.current
+        let previous = Platform.current, pasteboard = MemoryPasteboard()
         defer { Platform.install(previous) }
-        ProcessIsolatedBackend.install()
+        ProcessIsolatedBackend.install(pasteboard: pasteboard)
+        XCTAssertTrue(Platform.current.pasteboard === pasteboard)
         XCTAssertEqual(checks().value(Platform.current.isolatedService(IsolatedFixture.helper), IsolatedFixture.file, "/etc/passwd"), EPERM)
     }
     #elseif os(Windows)

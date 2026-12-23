@@ -95,8 +95,9 @@ public enum Platform {
 
     public static func headless(windows: HeadlessWindows = HeadlessWindows(),
                                 isolatedHelpers: IsolatedBackend = HeadlessIsolatedHelpers(),
-                                speech: PlatformSpeech = HeadlessSpeech()) -> PlatformServicing {
-        HeadlessPlatform(windows: windows, isolatedHelpers: isolatedHelpers, speech: speech)
+                                speech: PlatformSpeech = HeadlessSpeech(),
+                                pasteboard: PlatformPasteboard = MemoryPasteboard()) -> PlatformServicing {
+        HeadlessPlatform(windows: windows, isolatedHelpers: isolatedHelpers, speech: speech, pasteboard: pasteboard)
     }
 
     public static func install(_ services: PlatformServicing) {

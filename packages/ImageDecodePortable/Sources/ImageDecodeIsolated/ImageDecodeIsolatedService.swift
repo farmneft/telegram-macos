@@ -95,6 +95,12 @@ public final class ImageDecodeIsolatedClient {
     }
 
     @discardableResult
+    public func decode(_ pasteboard: PlatformPasteboardReading, maximumEdge: Int, timeout: TimeInterval = 10,
+                       completion: @escaping (Result<DecodedImage, IsolatedServiceError>) -> Void) -> IsolatedRequestHandle? {
+        decode(pasteboard.data(forType: .png) ?? Data(), maximumEdge: maximumEdge, timeout: timeout, completion: completion)
+    }
+
+    @discardableResult
     public func decode(_ input: Data, maximumEdge: Int, frameMilliseconds: Int = 0, timeout: TimeInterval = 10,
                        completion: @escaping (Result<DecodedImage, IsolatedServiceError>) -> Void) -> IsolatedRequestHandle? {
         guard let request = ImageDecodeRequest(input: input, maximumEdge: maximumEdge, frameMilliseconds: frameMilliseconds) else {

@@ -54,6 +54,30 @@ final class ImageDecodeIsolatedTests: XCTestCase {
         XCTAssertEqual(helpers.launchCount(of: IsolatedHelper.imageDecode.name), 1)
     }
 
+    func testPastedPicturesAreDecodedOnlyInTheHelper() throws {
+        func paste(_ client: ImageDecodeIsolatedClient, _ board: PlatformPasteboard) -> Result<DecodedImage, IsolatedServiceError> {
+            let done = expectation(description: "paste")
+            var outcome = Result<DecodedImage, IsolatedServiceError>.failure(.cancelled)
+            client.decode(board, maximumEdge: 64) {
+                outcome = $0
+                done.fulfill()
+            }
+            wait(for: [done], timeout: 5)
+            return outcome
+        }
+        let board = MemoryPasteboard(), name = IsolatedHelper.imageDecode.name, missing = Platform.headless().isolatedService(.imageDecode)
+        board.setString("3x2", forType: .string)
+        XCTAssertEqual(paste(client(), board).failure, .invalidRequest)
+        XCTAssertEqual(helpers.receivedPayloads(of: name).count, 0)
+        board.setData(Data("3x2".utf8), forType: .png)
+        XCTAssertEqual(try paste(client(), board).get().width, 3)
+        XCTAssertEqual(helpers.receivedPayloads(of: name).last?.suffix(3), Data("3x2".utf8))
+        XCTAssertEqual(paste(ImageDecodeIsolatedClient(service: { missing }), board).failure, .unavailable)
+        board.setData(Data("not a picture".utf8), forType: .png)
+        XCTAssertEqual(paste(client(), board).failure, .rejected(.unsupportedInput))
+        XCTAssertEqual(board.data(forType: .png), Data("not a picture".utf8))
+    }
+
     func testFitsLargeImagesIntoTheRequestedEdge() throws {
         let image = try decode(client(), "400x100", edge: 100).get()
         XCTAssertEqual([image.width, image.height], [100, 25])

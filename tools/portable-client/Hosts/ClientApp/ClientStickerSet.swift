@@ -67,13 +67,14 @@ final class ClientStickerSet: LoomAppDataBackend {
         switch request.fields {
         case .installSets, .deleteSet, .renameSet, .editSticker, .deleteSticker, .moveSticker:
             sets.perform(account.engine, request, call)
-        case let .removeStickerPack(_, id, archive):
-            guard let packId, Int64(id) == packId.id else { return call.fail("invalid") }
-            _ = (account.engine.stickers.removeStickerPackInteractively(id: packId, option: archive == true ? .archive : .delete)
-                |> deliverOnMainQueue).start(completed: { call.reply(.null) })
         default:
             account.perform(request, call)
         }
+    }
+
+    func remove(_ id: String, archive: Bool) {
+        guard let packId, Int64(id) == packId.id else { return }
+        _ = account.engine.stickers.removeStickerPackInteractively(id: packId, option: archive ? .archive : .delete).start()
     }
 
     func draw(_ name: String, _ canvas: Canvas, _ rect: CGRect) -> Bool {

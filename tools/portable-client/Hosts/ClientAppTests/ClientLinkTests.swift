@@ -37,6 +37,23 @@ final class ClientLinkTests: XCTestCase {
         XCTAssertEqual(title(run), "Kite Club")
     }
 
+    func testStickerAndEmojiLinksPresentThePackSheetOffline() throws {
+        let run = try SampleApp(self, opensSettings: false)
+        for (link, emoji) in [
+            ("https://t.me/addstickers/Animals", false),
+            ("tg://addstickers?set=Animals", false),
+            ("https://t.me/addemoji/Custom_Animals", true),
+            ("tg://addemoji?set=Custom_Animals", true),
+        ] {
+            let previous = run.app.screens["modal"]
+            run.app.visit(link)
+            let sheet = try XCTUnwrap(run.app.screens["modal"], link)
+            XCTAssertFalse(sheet === previous, link)
+            XCTAssertEqual(sheet.value("emoji"), .bool(emoji), link)
+            XCTAssertEqual(sheet.value("linkPrefix"), .string("https://t.me/"), link)
+        }
+    }
+
     func testAProxyLinkAsksBeforeItConnects() throws {
         let run = try SampleApp(self), manager = run.app.session.manager
         func server() -> ProxyServerSettings? {

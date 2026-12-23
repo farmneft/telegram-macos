@@ -236,12 +236,10 @@ final class ClientPages {
         let preview = ClientStickerSet(account, set, media: media)
         let id = "stickers.set"
         let state: [String: Value] = ["emoji": .bool(preview.emoji), "linkPrefix": .string("https://t.me/")]
-        guard let page = make(id, state, backend: preview, extend: { [weak self] libraries in
-            for name in ["ui.info", "ui.alert"] {
-                libraries.implementAction(name) { [weak self] arguments, _ in
-                    guard let text = arguments.first?.asString else { return }
-                    self?.ask(ClientDialog(text: text, single: true))
-                }
+        guard let page = make(id, state, backend: preview, extend: { libraries in
+            libraries.implementAction("stickers.remove") { [weak preview] arguments, _ in
+                guard arguments.count >= 2, let id = arguments[1].asString else { return }
+                preview?.remove(id, archive: arguments.dropFirst(2).first?.isTruthy == true)
             }
             libraries.implementAction("ui.share") { arguments, _ in
                 if let links = arguments.first?.asString { _ = Screen.copy(links) }

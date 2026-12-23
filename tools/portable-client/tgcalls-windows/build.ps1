@@ -65,6 +65,16 @@ $sdk = foreach ($version in '10.0.28000.0','10.0.26100.0') {
 if (!$sdk) { throw "Install Windows SDK 28000 or 26100 with libraries for $targets." }
 Write-Host "Windows SDK: $sdk"
 if ($sdk -ne '10.0.28000.0') {
+    # Chromium pins the API level separately from the SDK toolchain path.
+    $header = Get-Content "$kits/Include/$sdk/shared/sdkddkver.h" -Raw
+    if ($header -notmatch '(?m)^\s*#\s*define\s+WDK_NTDDI_VERSION\s+') {
+        throw 'Missing SDK API version in sdkddkver.h'
+    }
+    $winConfig = Join-Path $Root 'src/build/config/win/BUILD.gn'
+    $config = [IO.File]::ReadAllText($winConfig)
+    $api = 'NTDDI_VERSION=NTDDI_WIN11_BR'
+    if (!$config.Contains($api)) { throw 'Unexpected Chromium NTDDI_VERSION' }
+    [IO.File]::WriteAllText($winConfig, $config.Replace($api, 'NTDDI_VERSION=WDK_NTDDI_VERSION'))
     foreach ($file in 'src/build/vs_toolchain.py','src/build/toolchain/win/setup_toolchain.py') {
         $path = Join-Path $Root $file
         $code = [IO.File]::ReadAllText($path)

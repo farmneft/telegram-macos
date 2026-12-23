@@ -23,7 +23,7 @@ for the static libraries. Elapsed time includes dependency downloads.
 Use Windows SDK 10.0.28000.0 or 10.0.26100.0 with libraries for each
 requested architecture. The build prefers 28000. When only 26100 is
 available it updates both SDK_VERSION constants in the temporary Chromium
-build tree before running hooks. It leaves the checkout and installed SDKs
+build tree and uses the SDK’s WDK_NTDDI_VERSION for the Windows API level before running hooks. It leaves the checkout and installed SDKs
 unchanged.
 
 The temporary WebRTC root BUILD.gn grants access to the static webrtc

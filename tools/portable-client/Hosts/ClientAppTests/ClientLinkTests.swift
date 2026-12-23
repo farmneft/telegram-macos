@@ -1,5 +1,6 @@
 @testable import ClientApp
 import Foundation
+import Postbox
 import SwiftSignalKit
 import TelegramCore
 import XCTest
@@ -35,6 +36,17 @@ final class ClientLinkTests: XCTestCase {
         app.visit("tg://settings")
         try shows(run, notice: "MediaCell.Unsupported")
         XCTAssertEqual(title(run), "Kite Club")
+    }
+
+    func testStickerSetRemovalDistinguishesCollectionsWithTheSameId() {
+        for (kind, namespace) in [("stickers", Namespaces.ItemCollection.CloudStickerPacks),
+                                  ("emoji", Namespaces.ItemCollection.CloudEmojiPacks),
+                                  ("masks", Namespaces.ItemCollection.CloudMaskPacks)] {
+            XCTAssertEqual(ClientStickerSet.collectionId(kind: kind, id: "42"), ItemCollectionId(namespace: namespace, id: 42))
+        }
+        XCTAssertNil(ClientStickerSet.collectionId(kind: "unknown", id: "42"))
+        XCTAssertNil(ClientStickerSet.collectionId(kind: "emoji", id: "invalid"))
+        XCTAssertNil(ClientStickerSet.collectionId(kind: nil, id: "42"))
     }
 
     func testStickerAndEmojiLinksPresentThePackSheetOffline() throws {

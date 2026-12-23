@@ -239,7 +239,7 @@ final class ClientPages {
         guard let page = make(id, state, backend: preview, extend: { libraries in
             libraries.implementAction("stickers.remove") { [weak preview] arguments, _ in
                 guard arguments.count >= 2, let id = arguments[1].asString else { return }
-                preview?.remove(id, archive: arguments.dropFirst(2).first?.isTruthy == true)
+                preview?.remove(kind: arguments[0].asString, id: id, archive: arguments.dropFirst(2).first?.isTruthy == true)
             }
             libraries.implementAction("ui.share") { arguments, _ in
                 if let links = arguments.first?.asString { _ = Screen.copy(links) }

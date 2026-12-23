@@ -43,7 +43,8 @@ final class ClientStickerSet: LoomAppDataBackend {
             return sets.start(account.engine, request, emit)
         case .setContents:
             return sets.start(account.engine, request) { [weak self] update in
-                self?.packId = Self.collectionId(update.value.fields?["packs"]?.asList?.first)
+                let fields = update.value.fields?["packs"]?.asList?.first?.fields
+                self?.packId = Self.collectionId(kind: fields?["kind"]?.asString, id: fields?["id"]?.asString)
                 emit(update)
             }
         default:
@@ -51,10 +52,10 @@ final class ClientStickerSet: LoomAppDataBackend {
         }
     }
 
-    private static func collectionId(_ pack: Value?) -> ItemCollectionId? {
-        guard let fields = pack?.fields, let value = fields["id"]?.asString, let id = Int64(value) else { return nil }
+    static func collectionId(kind: String?, id: String?) -> ItemCollectionId? {
+        guard let id, let id = Int64(id) else { return nil }
         let namespace: Int32
-        switch fields["kind"]?.asString {
+        switch kind {
         case "emoji": namespace = Namespaces.ItemCollection.CloudEmojiPacks
         case "masks": namespace = Namespaces.ItemCollection.CloudMaskPacks
         case "stickers": namespace = Namespaces.ItemCollection.CloudStickerPacks
@@ -72,8 +73,8 @@ final class ClientStickerSet: LoomAppDataBackend {
         }
     }
 
-    func remove(_ id: String, archive: Bool) {
-        guard let packId, Int64(id) == packId.id else { return }
+    func remove(kind: String?, id: String, archive: Bool) {
+        guard let packId, Self.collectionId(kind: kind, id: id) == packId else { return }
         _ = account.engine.stickers.removeStickerPackInteractively(id: packId, option: archive ? .archive : .delete).start()
     }
 

@@ -1,0 +1,28 @@
+name: Windows tgcalls script
+on:
+  push:
+    branches: [ci-2838-math-constants]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run the standalone Windows build and lifecycle test
+        shell: pwsh
+        run: ./tools/portable-client/tgcalls-windows/build.ps1 -Architecture both
+      - name: Collect remaining independent C++ errors after a failed x64 build
+        if: failure()
+        shell: pwsh
+        run: |
+          if (Test-Path C:/rtc/src/out/windows-x64/build.ninja) {
+            $env:DEPOT_TOOLS_WIN_TOOLCHAIN = '0'
+            $env:DEPOT_TOOLS_UPDATE = '0'
+            $env:PATH = "C:/rtc/depot_tools;$env:PATH"
+            Set-Location C:/rtc/src
+            autoninja.bat -C out/windows-x64 -k 20 webrtc tgcalls_windows
+          }

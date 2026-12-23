@@ -84,6 +84,16 @@ $target = "$Root/src/tgcalls-windows"
 New-Item -ItemType Directory $target | Out-Null
 tar -xf calls.tar -C $target
 Copy-Item "$PSScriptRoot/BUILD.gn", "$PSScriptRoot/call-lifecycle.cpp" -Destination $target
+$engine = "$PSScriptRoot/../../../packages/TelegramCallsCore/Sources/CCallEngine"
+$hasEngine = Test-Path -LiteralPath $engine -PathType Container
+if ($hasEngine) {
+    foreach ($file in 'call_engine.cpp','call_audio.cpp','call_video.cpp','include/call_engine.h') {
+        if (!(Test-Path "$engine/$file" -PathType Leaf)) { throw "Missing CCallEngine/$file" }
+    }
+    Copy-Item $engine -Destination "$target/CCallEngine" -Recurse -Exclude darwin
+} else {
+    Write-Warning 'No CCallEngine sources in this checkout. Only building the static libraries and lifecycle test.'
+}
 $rootBuild = Join-Path $Root 'src/BUILD.gn'
 $graph = [IO.File]::ReadAllText($rootBuild)
 $anchor = '"//:webrtc_lib_link_test",'
@@ -92,6 +102,7 @@ if ($graph.IndexOf($anchor) -lt 0 -or $graph.IndexOf($anchor) -ne $graph.LastInd
 }
 $consumers = @'
 "//:webrtc_lib_link_test",
+      "//tgcalls-windows:call_engine",
       "//tgcalls-windows:tgcalls",
       "//tgcalls-windows:tgcalls_lifecycle_smoke",
 '@
@@ -99,6 +110,9 @@ $consumers = @'
 @'
 group("tgcalls_windows") {
   deps = [ "//tgcalls-windows:tgcalls_lifecycle_smoke" ]
+  if (path_exists("//tgcalls-windows/CCallEngine/include/call_engine.h")) {
+    deps += [ "//tgcalls-windows:call_engine" ]
+  }
 }
 '@ | Add-Content -Encoding ascii $Root/src/BUILD.gn
 
@@ -131,6 +145,23 @@ if ($targets -contains 'x64') {
 if ($targets -contains 'arm64') {
     Set-Location $Root/src
     autoninja.bat -C out/windows-arm64 webrtc tgcalls_windows
+}
+
+if ($hasEngine) {
+    $locator = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
+    $dumpbin = & $locator -latest -products '*' -find 'VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+    if (!$dumpbin) { throw 'Cannot find dumpbin.exe to verify the call engine exports.' }
+    foreach ($arch in $targets) {
+        $out = "$Root/src/out/windows-$arch"
+        $dll = Get-Item "$out/call_engine.dll"
+        & $dumpbin /nologo /exports $dll.FullName | python "$PSScriptRoot/check_exports.py" "$engine/include/call_engine.h"
+        $lib = Get-ChildItem "$out/call_engine.lib","$out/call_engine.dll.lib" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (!$lib) { throw "Missing call_engine import library on $arch" }
+        $folder = New-Item -ItemType Directory "$Root/engine-$arch" -Force
+        Copy-Item $dll.FullName $folder.FullName
+        Copy-Item $lib.FullName "$folder/call_engine.lib"
+        Write-Host "CLIENT_CALLS_LIBRARY=$folder"
+    }
 }
 
 } finally {

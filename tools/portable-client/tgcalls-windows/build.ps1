@@ -55,6 +55,24 @@ solutions = [{
 }]
 "@ | Set-Content -Encoding ascii .gclient
 gclient.bat sync --no-history --nohooks --jobs=8
+# The pinned Chromium scripts both select the SDK independently of GN args.
+$kits = (Get-ItemProperty 'HKLM:/SOFTWARE/Microsoft/Windows Kits/Installed Roots').KitsRoot10
+$sdk = foreach ($version in '10.0.28000.0','10.0.26100.0') {
+    if (!(Test-Path "$kits/Include/$version/um/Windows.h")) { continue }
+    $missing = $targets | Where-Object { !(Test-Path "$kits/Lib/$version/um/$_/kernel32.lib") }
+    if (!$missing) { $version; break }
+}
+if (!$sdk) { throw "Install Windows SDK 28000 or 26100 with libraries for $targets." }
+Write-Host "Windows SDK: $sdk"
+if ($sdk -ne '10.0.28000.0') {
+    foreach ($file in 'src/build/vs_toolchain.py','src/build/toolchain/win/setup_toolchain.py') {
+        $path = Join-Path $Root $file
+        $code = [IO.File]::ReadAllText($path)
+        $pin = "SDK_VERSION = '10.0.28000.0'"
+        if (!$code.Contains($pin)) { throw "Unexpected SDK pin in $file" }
+        [IO.File]::WriteAllText($path, $code.Replace($pin, "SDK_VERSION = '$sdk'"))
+    }
+}
 gclient.bat runhooks
 
 Set-Location $Root

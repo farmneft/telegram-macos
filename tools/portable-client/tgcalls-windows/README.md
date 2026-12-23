@@ -19,3 +19,9 @@ release, non-component GN builds with symbol_level=0, tests, examples and
 WebRTC tools disabled. The GN toolchain uses the local Visual Studio SDK
 and libraries. Inspect the printed GN outputs under src/out/windows-<arch>
 for the static libraries. Elapsed time includes dependency downloads.
+
+Use Windows SDK 10.0.28000.0 or 10.0.26100.0 with libraries for each
+requested architecture. The build prefers 28000. When only 26100 is
+available it updates both SDK_VERSION constants in the temporary Chromium
+build tree before running hooks. It leaves the checkout and installed SDKs
+unchanged.

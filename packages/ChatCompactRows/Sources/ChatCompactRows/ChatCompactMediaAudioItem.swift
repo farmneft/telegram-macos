@@ -38,6 +38,8 @@ public final class ChatCompactMediaAudioItem: HostedRowItem, ChatCompactMediaHos
     private let neighbors: MessageBubbleImageNeighbors
     private var layoutWidth: CGFloat
     public private(set) var geometry: ChatCompactMediaGeometry
+    private let markupSource: ChatCompactChrome.MarkupSource?
+    private var markup: ChatCompactChrome.Markup?
 
     public var renderType: ChatItemRenderType { entry.renderType }
     public var hasBubble: Bool { isBubbled && kind == .music }
@@ -63,7 +65,10 @@ public final class ChatCompactMediaAudioItem: HostedRowItem, ChatCompactMediaHos
     public override func resizeAnchor(previous: HostedRowItem) -> HostedRowResizeAnchor? {
         historyResizeAnchor(previous: previous)
     }
-    public override var height: CGFloat { geometry.height + bubbleGapDelta }
+    public override var height: CGFloat { geometry.height + markupHeight + bubbleGapDelta }
+    private var markupHeight: CGFloat {
+        markup.map { $0.source.height + (isBubbled ? ChatCompactChrome.markupInset : ChatHistoryMetrics.defaultContentInnerInset) } ?? 0
+    }
     public override var backdorColor: PlatformColor { .clear }
     public override var accessibilityIsSelected: Bool { isSelectedMessage }
     private var fullDateFacts: ChatMessageFullDate {
@@ -212,6 +217,7 @@ public final class ChatCompactMediaAudioItem: HostedRowItem, ChatCompactMediaHos
             return message.peers[message.id.peerId] != nil && !interaction.isPeerSavedMessages && message.adAttribute == nil && !ChatMessageEligibility.isUnsupported(message)
         })
         self.reactionsLayout = reactions
+        markupSource = ChatCompactChrome.markupSource(message, entry: entry, presentation: presentation, isIncoming: incoming).source
         let measured = Self.measure(size.width, parameters: parameters, incoming: incoming, date: stamp.layoutSize,
                                 state: stateIcon?.backingSize, read: readIcon?.backingSize, reply: reply, chrome: chrome, list: list,
                                 caption: captionString, decorations: captionDecorations, rich: captionRich, comments: comments,
@@ -223,6 +229,7 @@ public final class ChatCompactMediaAudioItem: HostedRowItem, ChatCompactMediaHos
         listHeader = measured.listHeader
         layoutWidth = size.width
         super.init(size, stableId: entry.stableId)
+        measureMarkup()
         bubbleForward = measureBubbleForward(width: size.width, media: geometry.media, leading: geometry.leading ?? isIncoming)
         setCaption(measured.caption)
         captionInteractions.menuItems = { [weak self] type in
@@ -322,10 +329,19 @@ public final class ChatCompactMediaAudioItem: HostedRowItem, ChatCompactMediaHos
             listHeader = measured.listHeader
             self.bubbleForward = bubbleForward
             layoutWidth = width
+            measureMarkup()
         }
         return super.makeSize(width, oldWidth: oldWidth)
     }
 
+    private func measureMarkup() {
+        let width = isBubbled ? geometry.bubble.width - ChatCompactRowGeometry.additionInset : geometry.media.width
+        markup = markupSource.flatMap { ChatCompactChrome.markup($0, width: width, scale: System.backingScale) }
+    }
+
+    public func activate(_ anchor: String) -> Bool {
+        ChatCompactChrome.activateMarkup(anchor, markup: markup, message: parent, interaction: chatInteraction) ?? false
+    }
 
     public var bubbleMask: (CGImage, PlatformEdgeInsets) { messageBubbleMaskImage(incoming: geometry.leading ?? isIncoming, neighbors: neighbors) }
     public var backdrop: ChatLoomBubbleBackdrop? {
@@ -373,6 +389,8 @@ public final class ChatCompactMediaAudioItem: HostedRowItem, ChatCompactMediaHos
             return nil
         }
         guard result.addReactions(reactionsLayout == nil ? nil : geometry.reactions) else { return nil }
+        result.addMarkup(markup, content: geometry.media, caption: geometry.caption, reactions: reactionsLayout == nil ? nil : geometry.reactions,
+                         bubble: isBubbled ? geometry.bubble : nil, leading: geometry.leading ?? isIncoming)
         result.addSingleTrack(self, message: parent, file: file, parameters: parameters)
         return result
     }

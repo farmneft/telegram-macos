@@ -160,10 +160,14 @@ public extension ChatLoomDrawnAudio {
         return true
     }
 
-    mutating func addMarkup(_ markup: ChatCompactChrome.Markup, origin: CGPoint, outer: CGFloat) {
+    internal mutating func addMarkup(_ markup: ChatCompactChrome.Markup?, content: CGRect, caption: CGRect?, reactions: CGRect?, bubble: CGRect?, leading: Bool) {
+        guard let markup else { return }
+        let bottom = max((bubble ?? content).maxY, caption?.maxY ?? 0, reactions?.maxY ?? 0)
+        let x = bubble.map { $0.minX + (leading ? ChatCompactRowGeometry.additionInset : 0) } ?? content.minX
+        let origin = CGPoint(x: x, y: bottom + (bubble == nil ? ChatHistoryMetrics.defaultContentInnerInset : ChatCompactChrome.markupInset))
         var extras = ChatLoomTextBubble.Extras()
         var families = self.families
-        guard ChatCompactChrome.addMarkup(markup, origin: origin, outer: outer, families: &families, extras: &extras, pressable: true) else { return }
+        guard ChatCompactChrome.addMarkup(markup, origin: origin, outer: bubble == nil ? .cornerRadius : 12, families: &families, extras: &extras, pressable: true) else { return }
         self.families = families
         inlineKeyboard = (buttons: extras.rich, textSuffixes: extras.parts.map(\.suffix), anchors: extras.anchors)
         entries += extras.parts.map { Entry(suffix: $0.suffix, text: $0.text, placed: false) }

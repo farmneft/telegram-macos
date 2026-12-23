@@ -151,6 +151,51 @@ extension ChatHistoryMediaModeTests {
         }
     }
 
+    func testMusicAndRoundVideosShowTheirInlineKeyboard() throws {
+        installChatDrawnRowsHooksIfNeeded()
+        try cardContext { _, peer, interaction in
+            let music = localTestFile(605, mime: "audio/mpeg", attributes: [.Audio(isVoice: false, duration: 150, title: "Track", performer: "Band", waveform: nil), .FileName(fileName: "track.mp3")])
+            let round = localTestFile(606, mime: "video/mp4", attributes: [.Video(duration: 6, size: PixelDimensions(width: 240, height: 240), flags: [.instantRoundVideo], preloadSize: nil, coverTime: nil, videoCodec: nil)])
+            let payload = MemoryBuffer(data: Data("x:1".utf8))
+            let button = ReplyMarkupButton(title: "Button", titleWhenForwarded: nil, action: .callback(requiresPassword: false, data: payload), style: nil)
+            func row(_ message: Message, _ render: ChatItemRenderType) throws -> ChatCompactMediaAudioItem {
+                let entry = ChatHistoryEntry.MessageEntry(message, message.index, true, render, .Full(rank: nil, rankType: .none, header: .normal), nil, .init())
+                return try XCTUnwrap(prepareRows([entry], interaction: interaction, width: 460).first as? ChatCompactMediaAudioItem)
+            }
+            for (file, reactions) in [(music, false), (music, true), (round, false), (round, true)] {
+                for render: ChatItemRenderType in [.bubble, .list] {
+                    let attributes: [MessageAttribute] = reactions ? [resizeReactions()] : []
+                    let plainMessage = cardMessage(chat: peer, media: [file]).withUpdatedAuthor(peer).withUpdatedFlags([.Incoming]).withUpdatedAttributes(attributes)
+                    let message = plainMessage.withUpdatedAttributes(attributes + [ReplyMarkupMessageAttribute(rows: [.init(buttons: [button])], flags: [.inline], placeholder: nil)])
+                    let plain = try row(plainMessage, render), item = try row(message, render)
+                    for width in [460, 320, 460] as [CGFloat] {
+                        XCTAssertTrue(plain.makeSize(width, oldWidth: 0) && item.makeSize(width, oldWidth: 0))
+                        XCTAssertEqual(item.geometry, plain.geometry)
+                        let anchors = try XCTUnwrap(item.audioRow(width: width, live: nil)?.inlineKeyboard?.anchors)
+                        XCTAssertEqual(anchors.map(\.id), ["markup:0:0"])
+                        let frame = try XCTUnwrap(anchors.first?.frame)
+                        let above = [item.geometry.media, item.geometry.bubble, item.geometry.reactions ?? .zero].map(\.maxY).max() ?? 0
+                        XCTAssertGreaterThan(frame.minY, above)
+                        XCTAssertLessThanOrEqual(frame.maxY, item.height)
+                        XCTAssertGreaterThanOrEqual(item.height - plain.height, frame.height)
+                    }
+                    XCTAssertNil(plain.audioRow(width: 460, live: nil)?.inlineKeyboard)
+                    var clicked: [MemoryBuffer] = []
+                    interaction.requestMessageActionCallback = { id, _, callback in
+                        XCTAssertEqual(id, message.id)
+                        if let callback { clicked.append(callback.data) }
+                    }
+                    let anchors = try XCTUnwrap(item.audioRow(width: 460, live: nil)?.inlineKeyboard?.anchors)
+                    let target = ChatLoomDrawnRowTarget(key: 1, item: item, actions: .compactMessage(item, message: message), row: CGRect(x: 0, y: 0, width: 460, height: item.height), dx: 0,
+                                                        bubble: item.chromeBubble, time: nil, texts: [], body: nil, selectables: [], regions: [], anchors: anchors)
+                    let center = CGPoint(x: anchors[0].frame.midX, y: anchors[0].frame.midY)
+                    XCTAssertTrue(ChatLoomDrawnRegionActions.activateAnchor(target: target, local: center, pressed: center, clickCount: 1))
+                    XCTAssertEqual(clicked, [payload])
+                }
+            }
+        }
+    }
+
     func testAdminLogRepeatedEditsCardKindsAndReadOnlyTodo() throws {
         applyMacEnglishStrings()
         try cardContext { context, peer, historyInt in

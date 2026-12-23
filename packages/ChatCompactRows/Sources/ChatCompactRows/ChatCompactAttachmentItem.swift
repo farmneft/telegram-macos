@@ -498,16 +498,8 @@ public final class ChatCompactAttachmentItem: HostedRowItem, ChatCompactMediaChr
             return nil
         }
         guard drawn.addReactions(layout.reactions) else { return nil }
-        if let markup = layout.markup {
-            let origin: CGPoint
-            if isBubbled {
-                origin = CGPoint(x: layout.bubble.minX + (leading ? ChatCompactRowGeometry.additionInset : 0), y: layout.bubble.maxY + ChatCompactChrome.markupInset)
-            } else {
-                let bottom = max(layout.content.maxY, layout.captionFrame?.maxY ?? 0, layout.reactions?.maxY ?? 0)
-                origin = CGPoint(x: layout.content.minX, y: bottom + ChatHistoryMetrics.defaultContentInnerInset)
-            }
-            drawn.addMarkup(markup, origin: origin, outer: isBubbled ? 12 : .cornerRadius)
-        }
+        drawn.addMarkup(layout.markup, content: layout.content, caption: layout.captionFrame, reactions: layout.reactions,
+                        bubble: isBubbled ? layout.bubble : nil, leading: leading)
         drawn.addSingleTrack(self, message: attachment, file: file, parameters: parameters)
         return drawn
     }

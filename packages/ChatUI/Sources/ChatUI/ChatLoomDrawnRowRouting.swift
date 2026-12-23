@@ -119,6 +119,9 @@ enum ChatLoomDrawnRegionActions {
         if let attachment = target.item as? ChatCompactAttachmentItem {
             return attachment.activate(anchor.id)
         }
+        if let audio = target.item as? ChatCompactMediaAudioItem {
+            return audio.activate(anchor.id)
+        }
         if let text = target.item as? ChatCompactTextItem {
             if anchor.id.hasPrefix("richtext:media:") {
                 let progress = CGRect(x: anchor.frame.midX - 20, y: anchor.frame.midY - 20, width: 40, height: 40)

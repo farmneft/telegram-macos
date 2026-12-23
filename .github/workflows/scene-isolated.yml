@@ -1,0 +1,36 @@
+name: Verify isolated scene animation target
+on:
+  push:
+    branches: [ci-2848-scene-isolated]
+permissions:
+  contents: read
+jobs:
+  scene:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            packages/PlatformMac/Sources/PlatformModelMac
+            packages/PlatformMac/Tests/PlatformModelMacTests
+      - name: Run unmodified model sources and XCTest cases
+        run: |
+          swift --version
+          mkdir -p "$RUNNER_TEMP/model/Sources" "$RUNNER_TEMP/model/Tests"
+          cp -R packages/PlatformMac/Sources/PlatformModelMac "$RUNNER_TEMP/model/Sources/"
+          cp -R packages/PlatformMac/Tests/PlatformModelMacTests "$RUNNER_TEMP/model/Tests/"
+          cd "$RUNNER_TEMP/model"
+          cat > Package.swift <<'SWIFT'
+          // swift-tools-version:5.5
+          import PackageDescription
+          let package = Package(name: "SceneCheck", platforms: [.macOS(.v10_13)], targets: [
+              .target(name: "PlatformModelMac", linkerSettings: [.linkedFramework("SceneKit", .when(platforms: [.macOS]))]),
+              .testTarget(name: "PlatformModelMacTests", dependencies: ["PlatformModelMac"])])
+          SWIFT
+          swift test --filter SceneAnimationTests

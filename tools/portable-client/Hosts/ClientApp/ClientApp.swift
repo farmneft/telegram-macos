@@ -61,7 +61,19 @@ final class ClientApp {
         self.window = window
         Desktop.back = { [weak self] in self?.escape() ?? false }
         Desktop.taken = { [weak self] in self?.scroll($0) ?? false }
+        #if os(Windows)
+        ClientServices.paste = { [weak self] in self?.paste() }
+        #endif
     }
+
+    #if os(Windows)
+    private func paste() {
+        guard let window, isEditing else { return }
+        let acceptsAttachments = window.value("composerFocused").isTruthy && main != nil
+        guard let offer = ClientPaste(Platform.current.pasteboard, attachments: acceptsAttachments, readDIB: ClientServices.readDIB) else { return }
+        if case let .text(text) = offer { window.type(text) } else { main?.paste(offer) }
+    }
+    #endif
 
     private func placeFocus() {
         guard let window else { return }

@@ -41,10 +41,17 @@ enum ClientServices {
     }
     #elseif os(Windows)
     static let idle = WindowsIdleTime(lastInput: { UInt32(exactly: loom_idle_last_input()) }, ticks: { loom_idle_ticks() })
+    static var paste: (() -> Void)?
+    private static let clipboard = Clipboard(NativeOwner())
+
+    static func readDIB() -> Data? {
+        clipboard.snapshot { load in (load(.dibV5) ?? load(.dib)).map { Data($0) } }
+    }
 
     static func install() {
-        let pasteboard = WindowsPasteboard(Clipboard(NativeOwner()))
+        let pasteboard = WindowsPasteboard(clipboard)
         Screen.copy = pasteboard.copyText
+        loom_host_on_paste { ClientServices.paste?() }
         let links = program().map { WindowsLinkHandler(executable: $0, registry: HostRegistry()) }
         ProcessIsolatedBackend.install { windows(helpers: $0, shell: HostShell(), displays: HostDisplays(), pasteboard: pasteboard, settings: HostSettings(), links: links, idle: idle) }
     }

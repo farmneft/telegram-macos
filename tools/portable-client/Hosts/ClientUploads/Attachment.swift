@@ -49,13 +49,22 @@ struct AttachmentMaker {
             guard let data = try? Data(contentsOf: source) else { return .failure(.unreadable(name)) }
             switch encoded(data) {
             case let .success(photo):
-                return stored(id, limit) { try photo.jpeg.write(to: $0) }.map { Attachment(id: id, name: name, bytes: $0, photo: PixelDimensions(width: Int32(photo.width), height: Int32(photo.height))) }
+                return storePhoto(photo, name: name, id: id, limit: limit)
             case .failure(.rejected(.unsupportedInput)): break
             case .failure: return .failure(.notAPhoto(file))
             }
         }
         guard size <= limit else { return .failure(.tooLarge(limit)) }
         return stored(id, limit) { try FileManager.default.copyItem(at: source, to: $0) }.map { Attachment(id: id, name: name, bytes: $0, photo: nil) }
+    }
+
+    func makePhoto(_ data: Data, format: PhotoRequest.Format, name: String, id: Int64, limit: Int64) -> Result<Attachment, Attachments.Refusal> {
+        guard !data.isEmpty, data.count <= ImageDecodeRequest.maximumInputBytes, case let .success(photo) = encoded(data, format: format) else { return .failure(.unreadable(name)) }
+        return storePhoto(photo, name: name, id: id, limit: limit)
+    }
+
+    private func storePhoto(_ photo: EncodedPhoto, name: String, id: Int64, limit: Int64) -> Result<Attachment, Attachments.Refusal> {
+        stored(id, limit) { try photo.jpeg.write(to: $0) }.map { Attachment(id: id, name: name, bytes: $0, photo: PixelDimensions(width: Int32(photo.width), height: Int32(photo.height))) }
     }
 
     private func stored(_ id: Int64, _ limit: Int64, _ write: (URL) throws -> Void) -> Result<Int64, Attachments.Refusal> {
@@ -75,10 +84,10 @@ struct AttachmentMaker {
         return .failure(refusal)
     }
 
-    private func encoded(_ data: Data) -> Result<EncodedPhoto, IsolatedServiceError> {
+    private func encoded(_ data: Data, format: PhotoRequest.Format = .encoded) -> Result<EncodedPhoto, IsolatedServiceError> {
         let done = DispatchSemaphore(value: 0)
         var outcome = Result<EncodedPhoto, IsolatedServiceError>.failure(.unavailable)
-        photos.photo(data) {
+        photos.photo(data, format: format) {
             outcome = $0
             done.signal()
         }

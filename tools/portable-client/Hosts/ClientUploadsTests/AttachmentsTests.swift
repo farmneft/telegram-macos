@@ -83,6 +83,25 @@ final class AttachmentsTests: XCTestCase {
         XCTAssertEqual(helpers.receivedPayloads(of: IsolatedHelper.imageDecode.name).count, 0)
     }
 
+    func testClipboardPhotoUsesTheIsolatedEncoder() throws {
+        let bytes = Data("picture from the clipboard".utf8)
+        attachments.addPhoto(bytes, format: .windowsDIB, to: chat)
+        settled(1)
+        let taken = try XCTUnwrap(attachments.take(chat)?.first)
+        XCTAssertEqual(taken.photo, PixelDimensions(width: 1280, height: 720))
+        let requests = helpers.receivedPayloads(of: IsolatedHelper.imageDecode.name).compactMap(PhotoRequest.init)
+        XCTAssertEqual(requests.map(\.input), [bytes])
+        XCTAssertEqual(requests.map(\.format), [.windowsDIB])
+        wait("the encoded photo moves into the cache") { stored(taken) == jpeg }
+    }
+
+    func testClipboardRejectionLeavesNoRawFile() {
+        attachments.addPhoto(Data("not a photo".utf8), to: chat)
+        wait("the invalid clipboard item is refused") { !refusals.isEmpty }
+        XCTAssertTrue(attachments.items(chat).isEmpty)
+        XCTAssertEqual(waiting, [])
+    }
+
     func testAPictureTheHelperCannotReadBecomesAFile() throws {
         attachments.add([try file("strip.png", "not a photo")], to: chat, asPhotos: true)
         settled(1)

@@ -1,0 +1,90 @@
+import("//webrtc.gni")
+
+assert(is_win, "The tgcalls build in this directory requires a Windows target")
+
+config("tgcalls_includes") {
+  include_dirs = [ ".", "tgcalls" ]
+}
+
+rtc_static_library("tgcalls") {
+  sources = [
+    "tgcalls/AudioDeviceHelper.cpp",
+    "tgcalls/ChannelManager.cpp",
+    "tgcalls/CodecSelectHelper.cpp",
+    "tgcalls/CryptoHelper.cpp",
+    "tgcalls/EncryptedConnection.cpp",
+    "tgcalls/FakeAudioDeviceModule.cpp",
+    "tgcalls/FakeVideoTrackSource.cpp",
+    "tgcalls/FieldTrialsConfig.cpp",
+    "tgcalls/Instance.cpp",
+    "tgcalls/LogSinkImpl.cpp",
+    "tgcalls/Message.cpp",
+    "tgcalls/SctpDataChannelProviderInterfaceImpl.cpp",
+    "tgcalls/StaticThreads.cpp",
+    "tgcalls/ThreadLocalObject.cpp",
+    "tgcalls/TurnCustomizerImpl.cpp",
+    "tgcalls/VideoCaptureInterface.cpp",
+    "tgcalls/VideoCaptureInterfaceImpl.cpp",
+    "tgcalls/desktop_capturer/DesktopCaptureSource.cpp",
+    "tgcalls/desktop_capturer/DesktopCaptureSourceHelper.cpp",
+    "tgcalls/desktop_capturer/DesktopCaptureSourceManager.cpp",
+    "tgcalls/group/GroupAudioCapturePostProcessor.cpp",
+    "tgcalls/group/GroupAv1Decision.cpp",
+    "tgcalls/group/GroupExternalAudio.cpp",
+    "tgcalls/group/GroupFrameTransformer.cpp",
+    "tgcalls/group/GroupInstanceCustomImpl.cpp",
+    "tgcalls/group/GroupInstanceReferenceImpl.cpp",
+    "tgcalls/group/GroupJoinPayloadInternal.cpp",
+    "tgcalls/group/GroupNetworkManager.cpp",
+    "tgcalls/group/GroupOpusDred.cpp",
+    "tgcalls/group/GroupReferenceFieldTrials.cpp",
+    "tgcalls/group/GroupVideoPayloadTypes.cpp",
+    "tgcalls/group/ScreencastSendParameters.cpp",
+    "tgcalls/platform/tdesktop/DesktopInterface.cpp",
+    "tgcalls/platform/tdesktop/VideoCameraCapturer.cpp",
+    "tgcalls/platform/tdesktop/VideoCapturerInterfaceImpl.cpp",
+    "tgcalls/platform/tdesktop/VideoCapturerTrackSource.cpp",
+    "tgcalls/third-party/json11.cpp",
+    "tgcalls/utils/gzip.cpp",
+    "tgcalls/v2/ContentNegotiation.cpp",
+    "tgcalls/v2/CustomDcSctpSocket.cpp",
+    "tgcalls/v2/ExternalSignalingConnection.cpp",
+    "tgcalls/v2/InstanceNetworking.cpp",
+    "tgcalls/v2/InstanceV2CompatImpl.cpp",
+    "tgcalls/v2/InstanceV2Impl.cpp",
+    "tgcalls/v2/InstanceV2ReferenceImpl.cpp",
+    "tgcalls/v2/MtProtoDtlsTransport.cpp",
+    "tgcalls/v2/NativeNetworkingImpl.cpp",
+    "tgcalls/v2/RawTcpSocket.cpp",
+    "tgcalls/v2/ReflectorPort.cpp",
+    "tgcalls/v2/ReflectorRelayPortFactory.cpp",
+    "tgcalls/v2/Signaling.cpp",
+    "tgcalls/v2/SignalingConnection.cpp",
+    "tgcalls/v2/SignalingEncryption.cpp",
+    "tgcalls/v2/SignalingSctpConnection.cpp",
+    "tgcalls/v2/SignalingTranslator.cpp",
+    "tgcalls/v2/VideoStatsLog.cpp",
+  ]
+  public_configs = [ ":tgcalls_includes" ]
+  deps = [
+    "//:webrtc",
+    "//third_party/abseil-cpp/absl/algorithm:container",
+    "//third_party/abseil-cpp/absl/functional:bind_front",
+    "//third_party/abseil-cpp/absl/memory",
+    "//third_party/abseil-cpp/absl/strings",
+    "//third_party/boringssl",
+    "//third_party/libyuv",
+    "//third_party/zlib",
+  ]
+}
+
+rtc_executable("tgcalls_lifecycle_smoke") {
+  sources = [ "call-lifecycle.cpp" ]
+  deps = [
+    ":tgcalls",
+    "//:webrtc",
+    "//api/environment:environment_factory",
+    "//modules/audio_device:audio_device_module_from_input_and_output",
+    "//rtc_base/win:scoped_com_initializer",
+  ]
+}

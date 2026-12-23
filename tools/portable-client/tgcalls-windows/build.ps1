@@ -1,0 +1,110 @@
+# Requires PowerShell 7.3+ and a native Windows x64 developer machine.
+#Requires -Version 7.3
+[CmdletBinding()]
+param(
+    [string] $Root = 'C:\rtc',
+    [ValidateSet('x64','arm64','both')] [string] $Architecture = 'both'
+)
+
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+if (!$IsWindows) { throw 'This build requires Windows.' }
+$Root = [IO.Path]::GetFullPath($Root)
+if ($Root -notmatch '^[A-Za-z]:\\[a-zA-Z0-9_-]+$') { throw 'Use a short drive-root path such as C:\rtc.' }
+$Root = $Root.Replace('\','/')
+$targets = if ($Architecture -eq 'both') { 'x64','arm64' } else { $Architecture }
+$saved = @{}
+foreach ($key in 'PATH','DEPOT_TOOLS_WIN_TOOLCHAIN','DEPOT_TOOLS_UPDATE','GIT_CONFIG_COUNT','GIT_CONFIG_KEY_0','GIT_CONFIG_VALUE_0') {
+    $saved[$key] = [Environment]::GetEnvironmentVariable($key)
+}
+$timer = [Diagnostics.Stopwatch]::StartNew()
+New-Item -ItemType Directory $Root | Out-Null
+Push-Location $Root
+try {
+$env:DEPOT_TOOLS_WIN_TOOLCHAIN = '0'
+$env:DEPOT_TOOLS_UPDATE = '0'
+$env:GIT_CONFIG_COUNT = '1'
+$env:GIT_CONFIG_KEY_0 = 'core.longpaths'
+$env:GIT_CONFIG_VALUE_0 = 'true'
+git clone --depth 1 https://chromium.googlesource.com/chromium/tools/depot_tools.git depot_tools
+& "$Root/depot_tools/bootstrap/win_tools.bat"
+Get-Item $Root/depot_tools/python3_bin_reldir.txt
+$env:PATH = "$Root/depot_tools;$env:PATH"
+git init owt
+git -C owt remote add origin https://github.com/macosswift/tg_owt.git
+git -C owt fetch --depth 1 origin cb21243c395c3dc28642c19fb7e8d8fd6f01acae
+git -C owt archive --format=tar --output=$Root/webrtc.tar FETCH_HEAD src
+New-Item -ItemType Directory seed | Out-Null
+tar -xf webrtc.tar --strip-components=1 -C seed
+git -C seed init
+git -C seed -c core.autocrlf=false add -f -A
+git -C seed -c user.name='CI' -c user.email='ci@users.noreply.github.com' commit -qm 'Materialize pinned WebRTC subtree'
+git -C depot_tools rev-parse HEAD
+git -C owt rev-parse FETCH_HEAD
+
+Set-Location $Root
+git clone --no-hardlinks $Root/seed src
+@"
+solutions = [{
+    "name": "src",
+    "url": "$Root/seed",
+    "deps_file": "DEPS",
+    "managed": False,
+    "custom_deps": {},
+    "custom_vars": {"checkout_configuration": "minimal"},
+}]
+"@ | Set-Content -Encoding ascii .gclient
+gclient.bat sync --no-history --nohooks --jobs=8
+gclient.bat runhooks
+
+Set-Location $Root
+git init calls
+git -C calls remote add origin https://github.com/TelegramMessenger/tgcalls.git
+git -C calls fetch --depth 1 origin 15d8b7405754b39d4165f87ed31a3039f1e770a7
+git -C calls archive --format=tar --output=$Root/calls.tar FETCH_HEAD tgcalls
+$target = "$Root/src/tgcalls-windows"
+New-Item -ItemType Directory $target | Out-Null
+tar -xf calls.tar -C $target
+Copy-Item "$PSScriptRoot/BUILD.gn", "$PSScriptRoot/call-lifecycle.cpp" -Destination $target
+@'
+group("tgcalls_windows") {
+  deps = [ "//tgcalls-windows:tgcalls_lifecycle_smoke" ]
+}
+'@ | Add-Content -Encoding ascii $Root/src/BUILD.gn
+
+Set-Location $Root/src
+foreach ($arch in $targets) {
+  $out = "out/windows-$arch"
+  New-Item -ItemType Directory $out -Force | Out-Null
+  @"
+target_os = "win"
+target_cpu = "$arch"
+is_debug = false
+is_component_build = false
+rtc_include_tests = false
+rtc_build_examples = false
+rtc_build_tools = false
+symbol_level = 0
+"@ | Set-Content -Encoding ascii "$out/args.gn"
+  & ./buildtools/win/gn.exe gen $out
+  & ./buildtools/win/gn.exe desc $out //:webrtc outputs
+  & ./buildtools/win/gn.exe desc $out //tgcalls-windows:tgcalls outputs
+}
+
+if ($targets -contains 'x64') {
+    Set-Location $Root/src
+    autoninja.bat -C out/windows-x64 webrtc tgcalls_windows
+    & ./out/windows-x64/tgcalls_lifecycle_smoke.exe
+    Get-Item out/windows-x64/obj/webrtc.lib | Format-List Name,Length
+}
+
+if ($targets -contains 'arm64') {
+    Set-Location $Root/src
+    autoninja.bat -C out/windows-arm64 webrtc tgcalls_windows
+}
+
+} finally {
+    foreach ($key in $saved.Keys) { [Environment]::SetEnvironmentVariable($key, $saved[$key]) }
+    Pop-Location
+    Write-Host "Elapsed: $($timer.Elapsed)"
+}

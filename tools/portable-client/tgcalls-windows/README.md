@@ -1,0 +1,21 @@
+# Windows tgcalls build
+
+From an x64 Windows developer shell with PowerShell 7.3+, Git, Python 3, tar,
+Visual Studio 2022 C++ tools (including ARM64 for cross-compilation) and the
+Windows SDK, run the following from the repository root.
+
+```powershell
+pwsh -NoProfile -File tools/portable-client/tgcalls-windows/build.ps1 -Root C:\rtc -Architecture both
+```
+
+Choose a new short directory on each run. The script keeps sources and output
+there for inspection. Use `-Architecture x64` or `-Architecture arm64` to build
+only one architecture. Only the x64 build runs the lifecycle executable.
+
+The script fetches tg_owt at cb21243c395c3dc28642c19fb7e8d8fd6f01acae
+and tgcalls at 15d8b7405754b39d4165f87ed31a3039f1e770a7. It prints the
+depot_tools revision, uses gclient for WebRTC dependencies and requests
+release, non-component GN builds with symbol_level=0, tests, examples and
+WebRTC tools disabled. The GN toolchain uses the local Visual Studio SDK
+and libraries. Inspect the printed GN outputs under src/out/windows-<arch>
+for the static libraries. Elapsed time includes dependency downloads.

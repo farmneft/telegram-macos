@@ -72,6 +72,31 @@ final class DesktopPasteboardTests: XCTestCase {
         XCTAssertEqual(pasteboard.types, [.url])
     }
 
+    func testMozillaLinksSkipTitlesAndKeepURIListPriority() throws {
+        let format = "text/x-moz-url"
+        let url = "https://telegram.org/?a=1"
+        let bookmarks = "file:///tmp/a\r\nhttps://title.invalid/\r\n\(url)\nЗаголовок"
+        let bytes = try XCTUnwrap(bookmarks.data(using: .utf16LittleEndian))
+        clipboard.copyElsewhere([format: bytes])
+        XCTAssertEqual(pasteboard.types, [.url])
+        XCTAssertEqual(pasteboard.string(forType: .url), url)
+        XCTAssertEqual(pasteboard.data(forType: .url), Data(url.utf8))
+        XCTAssertEqual(clipboard.reads, [format])
+        clipboard.copyElsewhere([format: bytes, "text/uri-list": Data("file:///tmp/report\r\n".utf8)])
+        XCTAssertEqual(pasteboard.filePaths, ["/tmp/report"])
+        XCTAssertNil(pasteboard.string(forType: .url))
+    }
+
+    func testCopiedWebLinkReachesMozillaReaders() throws {
+        let url = "https://telegram.org/"
+        pasteboard.declareTypes([.url])
+        XCTAssertTrue(pasteboard.setString(url, forType: .url))
+        settle()
+        XCTAssertEqual(clipboard.text("text/uri-list"), "\(url)\r\n")
+        let bytes = try XCTUnwrap(clipboard.contents["text/x-moz-url"])
+        XCTAssertEqual(String(data: bytes, encoding: .utf16LittleEndian), "\(url)\n")
+    }
+
     func testCopiedFilesReachBothFileManagerFormats() {
         let urls = ["/tmp/a b", "/tmp/c"].map { URL(fileURLWithPath: $0, isDirectory: false) }
         XCTAssertTrue(pasteboard.writeFileURLs(urls))
@@ -80,6 +105,33 @@ final class DesktopPasteboardTests: XCTestCase {
         XCTAssertEqual(clipboard.text("x-special/gnome-copied-files"), "copy\nfile:///tmp/a%20b\nfile:///tmp/c")
         XCTAssertEqual(pasteboard.filePaths, ["/tmp/a b", "/tmp/c"])
         XCTAssertFalse(pasteboard.writeFileURLs([]))
+    }
+
+    func testCopiedFileAndWebAddressSurviveAnOwnershipChange() {
+        let file = "file:///tmp/report.pdf"
+        let url = "https://telegram.org/"
+        let reader = DesktopPasteboard(bus: clipboard, encodePNG: { _ in nil })
+        pasteboard.declareTypes([.fileURL, .url])
+        XCTAssertTrue(pasteboard.setString(file, forType: .fileURL))
+        XCTAssertTrue(pasteboard.setString(url, forType: .url))
+        settle()
+        XCTAssertEqual(clipboard.text("text/uri-list"), "\(file)\r\n\(url)\r\n")
+        XCTAssertEqual(clipboard.text("x-special/gnome-copied-files"), "copy\n\(file)")
+        clipboard.copyElsewhere(clipboard.contents)
+        XCTAssertEqual(reader.filePaths, ["/tmp/report.pdf"])
+        XCTAssertEqual(reader.string(forType: .fileURL), file)
+        XCTAssertEqual(reader.string(forType: .url), url)
+        XCTAssertEqual(reader.types, [.fileURL, .fileNames, .url])
+    }
+
+    func testFileAddressDeclaredAsBothURLTypesIsOfferedOnce() {
+        let file = "file:///tmp/report.pdf"
+        pasteboard.declareTypes([.fileURL, .url])
+        XCTAssertTrue(pasteboard.setString(file, forType: .fileURL))
+        XCTAssertTrue(pasteboard.setString(file, forType: .url))
+        settle()
+        XCTAssertEqual(clipboard.text("text/uri-list"), "\(file)\r\n")
+        XCTAssertEqual(clipboard.text("x-special/gnome-copied-files"), "copy\n\(file)")
     }
 
     func testAnImageIsOfferedWithItsFile() throws {

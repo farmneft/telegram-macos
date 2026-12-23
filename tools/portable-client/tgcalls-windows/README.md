@@ -23,9 +23,18 @@ for the static libraries. Elapsed time includes dependency downloads.
 Use Windows SDK 10.0.28000.0 or 10.0.26100.0 with libraries for each
 requested architecture. The build prefers 28000. When only 26100 is
 available it updates both SDK_VERSION constants in the temporary Chromium
-build tree before running hooks. It leaves the checkout and installed SDKs
+build tree and uses the SDK’s WDK_NTDDI_VERSION for the Windows API level before running hooks. It leaves the checkout and installed SDKs
 unchanged.
 
 The temporary WebRTC root BUILD.gn grants access to the static webrtc
-target only to two additional consumers, tgcalls and its lifecycle test.
+target to tgcalls, its lifecycle test and the call engine DLL.
 The script stops if the expected visibility entry is absent or ambiguous.
+
+When packages/TelegramCallsCore/Sources/CCallEngine is present, the build
+also compiles call_engine.cpp, call_audio.cpp and call_video.cpp with
+CALL_ENGINE_BUILD. It checks the DLL export names with dumpbin and places
+call_engine.dll and call_engine.lib in the same architecture-specific
+folder. Point CLIENT_CALLS_LIBRARY at that folder, for example
+`C:\rtc\engine-x64`. Keep the DLL beside the client executable at runtime.
+A checkout without CCallEngine produces only the static libraries and
+lifecycle test. An incomplete CCallEngine directory fails the build.

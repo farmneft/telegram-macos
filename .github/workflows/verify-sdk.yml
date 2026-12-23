@@ -1,0 +1,17 @@
+name: Windows tgcalls script
+on:
+  push:
+    branches: [ci-2838-api-level]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run the standalone Windows build and lifecycle test
+        shell: pwsh
+        run: ./tools/portable-client/tgcalls-windows/build.ps1 -Architecture both

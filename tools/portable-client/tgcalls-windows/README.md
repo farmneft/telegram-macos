@@ -16,7 +16,9 @@ The script fetches tg_owt at cb21243c395c3dc28642c19fb7e8d8fd6f01acae
 and tgcalls at 15d8b7405754b39d4165f87ed31a3039f1e770a7. It prints the
 depot_tools revision, uses gclient for WebRTC dependencies and requests
 release, non-component GN builds with symbol_level=0, tests, examples and
-WebRTC tools disabled. The GN toolchain uses the local Visual Studio SDK
+WebRTC tools disabled. The standalone build sets USE_RNNOISE=0 to use
+the upstream path without an external RNNoise library. Chromium warnings
+remain visible but are non-fatal for tgcalls and its consumers. The GN toolchain uses the local Visual Studio SDK
 and libraries. Inspect the printed GN outputs under src/out/windows-<arch>
 for the static libraries. Elapsed time includes dependency downloads.
 

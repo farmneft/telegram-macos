@@ -4,6 +4,10 @@ assert(is_win, "The tgcalls build in this directory requires a Windows target")
 
 config("tgcalls_includes") {
   include_dirs = [ ".", "tgcalls" ]
+  # The standalone build uses WebRTC audio processing without external RNNoise.
+  defines = [ "USE_RNNOISE=0" ]
+  # Upstream tgcalls headers do not follow Chromium's warning policy.
+  cflags_cc = [ "/clang:-Wno-error" ]
 }
 
 rtc_static_library("tgcalls") {

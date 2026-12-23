@@ -1,0 +1,71 @@
+name: Portable client sticker sets on Windows
+
+on:
+  push:
+    branches: [ci-2848-current-loom]
+
+permissions:
+  contents: read
+
+jobs:
+  sticker_sets:
+    runs-on: windows-2022
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: compnerd/gha-setup-swift@main
+        with:
+          swift-version: swift-6.2.3-release
+          swift-build: 6.2.3-RELEASE
+      - name: Fetch public portable-client dependencies
+        shell: pwsh
+        run: |
+          git config --global core.longpaths true
+          git init packages/Loom
+          git -C packages/Loom remote add origin https://github.com/TelegramMessenger/Loom.git
+          git clone --filter=blob:none --single-branch --branch loom-macos-pin https://github.com/TelegramMessenger/Telegram-iOS.git submodules/telegram-ios
+          git -C submodules/telegram-ios submodule update --init --depth 1 -- third-party/mtproto-engine third-party/libvpx/libvpx
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Stage portable-client sources
+        shell: pwsh
+        run: python -B tools/portable-client/stage.py C:/tgsticker
+      - name: Build and smoke-test the packaged client
+        id: pack
+        shell: pwsh
+        working-directory: C:/tgsticker/tree
+        run: python -B package.py C:/tgsticker/Telegram --smoke
+      - name: Capture sample sheets from packaged client
+        shell: pwsh
+        working-directory: C:/tgsticker/Telegram
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory C:/tgsticker/shots
+          foreach ($kind in 'stickers','emoji') {
+            $link = if ($kind -eq 'emoji') { 'tg://addemoji?set=SampleDiamond' } else { 'https://t.me/addstickers/SampleThumb' }
+            $png = "C:/tgsticker/shots/$kind.png"
+            & ./ClientApp.exe --root "C:/tgsticker/sample-$kind" --sample --wait 60 --shot $png -- $link
+            if ($LASTEXITCODE -or !(Test-Path $png)) { throw "Missing $kind preview" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sample-sheets
+          path: C:/tgsticker/shots/*.png
+          if-no-files-found: error
+      - name: Run sticker set routing tests
+        if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
+        shell: pwsh
+        working-directory: C:/tgsticker/tree
+        run: |
+          $env:CLIENT_NATIVE_LIBRARY = 'C:/tgsticker/tree/native/target/release'
+          $env:LOOM_HOST_LIBRARY = 'C:/tgsticker/tree/host/gpui/target/release'
+          $env:CLIENT_MEDIA_LIBRARY = 'C:/tgsticker/tree/host/media/target/release'
+          $env:CLIENT_PLAYBACK_LIBRARY = 'C:/tgsticker/tree/playback/target/release'
+          $env:CLIENT_PACKAGE = '1'
+          $env:Path = "$env:LOOM_HOST_LIBRARY;$env:Path"
+          swift test -c release --filter 'ClientRouteTests|ClientLinkTests/testSticker|ClientDocumentTests'
+          exit $LASTEXITCODE

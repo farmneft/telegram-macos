@@ -205,7 +205,8 @@ final class ClientApp {
         case let .share(text) where main != nil: main?.share(text)
         case let .invite(hash) where main != nil: main?.join(hash)
         case let .folder(slug) where main != nil: main?.addFolder(slug)
-        case .chat, .invite, .share, .folder: waiting.append(route)
+        case let .stickerSet(pack) where main != nil: main?.openStickerSet(pack)
+        case .chat, .invite, .share, .folder, .stickerSet: waiting.append(route)
         case .unsupported: refuse()
         case .rejected: ask(ClientDialog(text: strings.localized("InAppLinks.InvalidWalletLink"), single: true)) { _ in }
         }

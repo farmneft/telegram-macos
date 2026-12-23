@@ -88,6 +88,7 @@ APP = {
     "Folders/ChatListFilterBadgeCounts.swift": PACKAGES / "InAppSettings/Sources/InAppSettings/ChatListFilterBadgeCounts.swift",
     "Folders/ChatListFilterMatching.swift": PACKAGES / "TelegramUtils/Sources/TelegramUtils/ChatListFilterMatching.swift",
     "TonAmountFormat.swift": PACKAGES / "CurrencyFormat/Sources/CurrencyFormat/TonAmountFormat.swift",
+    "LoomStickerSets.swift": PACKAGES / "TelegramCoreBackend/Sources/TelegramCoreBackend/LoomStickerSets.swift",
     **{f"{name}.swift": PACKAGES / f"FoundationUtils/Sources/FoundationUtils/{name}.swift" for name in ("DateAndTextExtensions", "LoginCodes")},
 }
 APP_IMPORTS = re.compile(r"^import (?:AuthenticationServices|FoundationUtils|InAppSettings|InputDataUI|Localization|Strings|TelegramHelpers|TelegramUtils|ThemeSettings)\n", re.M)
@@ -103,6 +104,7 @@ DOCUMENTS = {
     **{f"contacts.{name}": "packages/ChatListUI/Sources/ChatListUI/Loom" for name in ("list", "add")},
     "chat.service.presentation": "packages/ChatMessageContent/Sources/ChatMessageContent/Loom",
     "chat.call.presentation": "packages/ChatCompactRows/Sources/ChatCompactRows/Loom",
+    "stickers.set": "packages/EntertainmentUI/Sources/EntertainmentUI/Loom",
     **{name: "packages/SettingsUI/Sources/SettingsUI/Loom" for name in "settings.root settings.privacy settings.privacy.selective settings.privacy.exceptions settings.privacy.messages settings.privacy.messages.price settings.privacy.payment settings.autoremove settings.archive settings.twostep settings.twostep.entry settings.twostep.reset settings.sessions sessions.websites settings.blocked settings.notifications settings.reactionnotifications settings.notificationcategory settings.notificationexception settings.notificationsound settings.litemode settings.language stickers.installed stickers.archived stickers.featured stickers.customEmoji sessions.session proxy.list proxy.edit settings.logout settings.about".split()},
     **{name: "packages/FeatureScreensUI/Sources/FeatureScreensUI/Loom" for name in "settings.folders settings.folders.folder settings.folders.icon sidebar.folder.actions".split()},
     **{f"chat.{name}": "packages/ChatUI/Sources/ChatUI/Loom" for name in "history.list.drawn message.menu actions.menu input.keyboard input.keyboard.view".split()},

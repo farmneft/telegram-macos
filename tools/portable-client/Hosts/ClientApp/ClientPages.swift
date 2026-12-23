@@ -5,6 +5,7 @@ import LoomTelegramAPI
 import Postbox
 import SwiftSignalKit
 import TelegramCore
+import TelegramLinks
 
 final class ClientPages {
     private static let known: Set<String> = ["settings.privacy", "settings.privacy.selective", "settings.privacy.messages", "settings.autoremove", "settings.archive", "settings.sessions", "sessions.websites", "settings.blocked", "settings.notifications", "settings.reactionnotifications", "settings.notificationcategory",
@@ -12,6 +13,7 @@ final class ClientPages {
     private static let sheets: [String: (button: String, destructive: Bool)] = ["contacts.add": ("Modal.Create", false), "sessions.session": ("Modal.OK", false), "settings.notificationexception": ("Modal.Done", false), "settings.privacy.payment": ("PrivacySettings.Desktop.Clear", true), "settings.privacy.messages.price": ("Modal.OK", false), "settings.logout": ("LogoutOptions.LogOut", true), "settings.about": ("", false)]
     private static let offered: [String: Set<String>] = [
         "settings.root": ["addAccount", "headerLogout"],
+        "stickers.set": ["share", "remove"],
         ClientFolderSettings.list: ["edit", "addChats", "share", "delete"],
         "settings.notificationcategory": ["mute1h", "mute8h", "mute3d", "muteForever", "unmute", "previews", "storyOn", "storyOff", "sender", "sound", "remove"],
     ]
@@ -178,6 +180,7 @@ final class ClientPages {
         case "pageAction": act()
         case "modalClosed": if modal?.screen.send("close") != true { closeModal() }
         case "modalPrimary": _ = modal?.screen.send("primary")
+        case "modalMore": _ = modal?.screen.send("rightButton")
         default: return false
         }
         return true
@@ -192,6 +195,23 @@ final class ClientPages {
         guard let page = make("client.profile") else { return }
         page.emitted = { [weak self] name, arguments in self?.handle(id, name, arguments.first?.asString ?? "") ?? false }
         push(Page(id: "client.profile", screen: page, peer: id, facts: ClientProfile(page, id, engine: account.engine, account: account.account, labels: labels, avatars: avatars)))
+    }
+
+    func stickerSet(_ set: ParsedStickerPack, media: ClientMedia) {
+        let preview = ClientStickerSet(account, set, media: media)
+        let id = "stickers.set"
+        let state: [String: Value] = ["emoji": .bool(preview.emoji), "linkPrefix": .string("https://t.me/")]
+        guard let page = make(id, state, backend: preview, extend: { libraries in
+            libraries.implementAction("stickers.remove") { [weak preview] arguments, _ in
+                guard arguments.count >= 2, let id = arguments[1].asString else { return }
+                preview?.remove(kind: arguments[0].asString, id: id, archive: arguments.dropFirst(2).first?.isTruthy == true)
+            }
+            libraries.implementAction("ui.share") { arguments, _ in
+                if let links = arguments.first?.asString { _ = Screen.copy(links) }
+            }
+        }) else { return }
+        page.draw { [weak preview] in preview?.draw($0, $1, $2) == true }
+        show(page, button: "StickerPack.Stickers", size: CGSize(width: 350, height: 400))
     }
 
     private func handle(_ id: PeerId, _ name: String, _ value: String) -> Bool {
@@ -324,7 +344,14 @@ final class ClientPages {
         libraries.implementAction("ui.menu") { [weak self] arguments, call in
             let name = text(arguments)
             let items = arguments.count > 1 ? arguments[1].asList ?? [] : []
-            let actions = id == "settings.root" && name == "accountMenu" ? items.filter { $0.fields?["id"]?.fields?["action"] == .string("delete") } : ClientMenus.kept(items, offered)
+            let actions: [Value]
+            if id == "settings.root", name == "accountMenu" {
+                actions = items.filter { $0.fields?["id"]?.fields?["action"] == .string("delete") }
+            } else if id == "stickers.set", name == "packAction" {
+                actions = ClientMenus.kept(items.flatMap { $0.fields?["items"]?.asList ?? [$0] }, offered)
+            } else {
+                actions = ClientMenus.kept(items, offered)
+            }
             self?.app.choose(actions) { call.send(name, [$0]) }
         }
     }
@@ -374,7 +401,11 @@ final class ClientPages {
         let button = made.value("primaryButton").fields ?? made.value("button").fields, heading = made.value("heading").fields?["text"]?.asString ?? ["heading", "modalTitle", "promptTitle", "title"].compactMap { made.value($0).asString }.first { !$0.isEmpty }.map { labels.text($0) }
         let canSave = made.value("canSave")
         let enabled = (button?["enabled"] ?? (canSave != .null ? canSave : made.value("valid"))) != false
-        app.show(["modal": ["title": .string(title.isEmpty ? heading ?? labels.text(made.title) : title), "button": .string(key.map { labels.text(button?["title"]?.asString ?? $0) } ?? ""), "destructive": button?["destructive"] ?? .bool(destructive),
+        let stickerSet = key == "StickerPack.Stickers"
+        let header = stickerSet ? made.value("header").asString.flatMap { $0.isEmpty ? nil : labels.text($0) } : nil
+        let more = stickerSet ? made.value("more") : .null
+        let primary = stickerSet && button?["hidden"]?.isTruthy == true ? "" : key.map { labels.text(button?["title"]?.asString ?? $0) } ?? ""
+        app.show(["modal": ["title": .string(title.isEmpty ? header ?? heading ?? labels.text(made.title) : title), "button": .string(primary), "destructive": button?["destructive"] ?? .bool(destructive), "more": more,
                             "loading": button?["loading"] ?? false, "enabled": .bool(enabled), "width": .int(Int(size.width)), "height": .int(Int(size.height))]])
     }
 }

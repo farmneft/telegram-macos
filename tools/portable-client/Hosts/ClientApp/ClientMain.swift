@@ -6,6 +6,7 @@ import LoomCore
 import Postbox
 import SwiftSignalKit
 import TelegramCore
+import TelegramLinks
 
 final class ClientMain {
     struct Draft {
@@ -243,6 +244,10 @@ final class ClientMain {
     }
 
     func addFolder(_ slug: String) { pages.account.folders.sharing.join(slug) }
+
+    func openStickerSet(_ set: ParsedStickerPack) {
+        pages.stickerSet(set, media: media)
+    }
 
     func join(_ hash: String) {
         let link: Signal<ExternalJoiningChatState, JoinLinkInfoError> = app.sample ? .single(ClientSampleChannels.invited(hash)) : engine.peers.joinLinkInformation(hash)

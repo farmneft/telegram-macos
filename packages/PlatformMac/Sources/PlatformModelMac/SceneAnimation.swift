@@ -1,27 +1,60 @@
-import QuartzCore
+#if canImport(SceneKit)
 import SceneKit
+#endif
 
 public struct SceneAnimation {
-    private let animation: CAAnimation
+    public let duration: Double
+    public let keyPath: String?
+    private let children: (() -> [SceneAnimation])?
+    private let frames: () -> Frames
 
-    public init(_ animation: SCNAnimation) { self.animation = CAAnimation(scnAnimation: animation) }
+    public enum Frames {
+        case keyframes(values: [Any], timeAt: (Int) -> Float?)
+        case endpoints(from: Any?, to: Any?)
+    }
 
-    private init(member: CAAnimation) { animation = member }
+    public init(duration: Double, keyPath: String?, members: (() -> [SceneAnimation])? = nil, frames: @escaping () -> Frames) {
+        self.duration = duration
+        self.keyPath = keyPath
+        self.children = members
+        self.frames = frames
+    }
 
-    public var duration: TimeInterval { animation.duration }
-    public var members: [SceneAnimation]? { (animation as? CAAnimationGroup).map { ($0.animations ?? []).map(SceneAnimation.init(member:)) } }
-    public var keyPath: String? { (animation as? CAPropertyAnimation)?.keyPath }
+    // The importer checks its depth budget before descending into each group.
+    public var members: [SceneAnimation]? { children?() }
 
     public func samples(maximum: Int) -> [(fraction: Float, value: Any)]? {
-        if let keyframes = animation as? CAKeyframeAnimation {
-            let values = keyframes.values ?? [], times = keyframes.keyTimes ?? []
+        guard maximum >= 0 else { return nil }
+        switch frames() {
+        case let .keyframes(values, timeAt):
             guard values.count <= maximum else { return nil }
             return values.enumerated().map { index, value in
-                (index < times.count ? times[index].floatValue : values.count > 1 ? Float(index) / Float(values.count - 1) : 0, value)
+                let even = values.count > 1 ? Float(index) / Float(values.count - 1) : 0
+                return (timeAt(index) ?? even, value)
             }
+        case let .endpoints(from, to):
+            let samples = [(Float(0), from), (1, to)].compactMap { fraction, value in value.map { (fraction, $0) } }
+            return samples.count <= maximum ? samples : nil
         }
-        let ends = animation as? CABasicAnimation
-        let samples = [(Float(0), ends?.fromValue), (1, ends?.toValue)].compactMap { fraction, value in value.map { (fraction: fraction, value: $0) } }
-        return samples.count <= maximum ? samples : nil
     }
 }
+
+#if canImport(SceneKit)
+public extension SceneAnimation {
+    init(_ animation: SCNAnimation) { self.init(member: CAAnimation(scnAnimation: animation)) }
+
+    private init(member: CAAnimation) {
+        let children: (() -> [SceneAnimation])? = (member as? CAAnimationGroup).map { group in
+            { (group.animations ?? []).map(SceneAnimation.init(member:)) }
+        }
+        self.init(duration: member.duration, keyPath: (member as? CAPropertyAnimation)?.keyPath, members: children) {
+            if let keys = member as? CAKeyframeAnimation {
+                let times = keys.keyTimes ?? []
+                return .keyframes(values: keys.values ?? []) { $0 < times.count ? times[$0].floatValue : nil }
+            }
+            let basic = member as? CABasicAnimation
+            return .endpoints(from: basic?.fromValue, to: basic?.toValue)
+        }
+    }
+}
+#endif

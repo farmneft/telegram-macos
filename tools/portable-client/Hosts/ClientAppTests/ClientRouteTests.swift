@@ -71,13 +71,24 @@ final class ClientRouteTests: XCTestCase {
     }
 
     func testOtherAddressesGoToTheSystem() throws {
-        for link in ["https://example.org/a?b=1", "http://example.org", "mailto:a@example.org", "tel:+15550100145", "https://t.me/addstickers/Animals", "https://t.me/s/durov", "https://t.me.example.org/durov", "https://t.me@example.org/durov"] {
+        for link in ["https://example.org/a?b=1", "http://example.org", "mailto:a@example.org", "tel:+15550100145", "https://t.me/s/durov", "https://t.me.example.org/durov", "https://t.me@example.org/durov"] {
             check([(link, .web(try XCTUnwrap(URL(string: link))))])
         }
     }
 
     func testCommandsWithoutAPageAreUnsupported() {
-        check(["tg://addstickers?set=Animals", "tg://login?code=12345", "tg://settings", "tg://something"].map { ($0, .unsupported) })
+        check(["tg://login?code=12345", "tg://settings", "tg://something"].map { ($0, .unsupported) })
+    }
+
+    func testStickerAndEmojiSetLinksUseTheSamePreviewRoute() {
+        check([
+            ("https://t.me/addstickers/Animals", .stickerSet(.stickers("Animals"))),
+            ("tg://addstickers?set=Animals", .stickerSet(.stickers("Animals"))),
+            ("https://t.me/addemoji/Custom_Animals", .stickerSet(.emoji("Custom_Animals"))),
+            ("tg://addemoji?set=Custom_Animals", .stickerSet(.emoji("Custom_Animals"))),
+            ("tg://addemoji?set=../Animals", .rejected),
+            ("tg://addstickers?set=" + String(repeating: "a", count: 65), .rejected),
+        ])
     }
 
     func testMalformedAndUnsafeLinksAreRejected() {

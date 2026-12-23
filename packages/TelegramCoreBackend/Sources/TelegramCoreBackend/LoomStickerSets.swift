@@ -79,8 +79,8 @@ public final class LoomStickerSets {
                     }
                 }
                 let mask = file.attributes.contains { if case .Sticker(_, _, .some) = $0 { return true }; return false }
-                return ["id": .string(id), "emojiText": .optionalString(item.file.customEmojiAlt),
-                        "stickerText": .optionalString(item.file.stickerDisplayText), "premium": .bool(premium), "mask": .bool(mask),
+                return ["id": .string(id), "emojiText": (item.file.customEmojiAlt.map(Value.string) ?? .null),
+                        "stickerText": (item.file.stickerDisplayText.map(Value.string) ?? .null), "premium": .bool(premium), "mask": .bool(mask),
                         "dimensions": Self.dimensions(file.dimensions), "effectDimensions": premium ? Self.dimensions(file.premiumEffect?.dimensions) : .null]
             }
             if sets[key] == nil { sets[key] = pack }

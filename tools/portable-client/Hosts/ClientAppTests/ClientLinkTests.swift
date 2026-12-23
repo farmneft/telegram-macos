@@ -39,6 +39,67 @@ final class ClientLinkTests: XCTestCase {
         XCTAssertEqual(title(run), "Kite Club")
     }
 
+    func testStickerSetInstallsAndRemovesCachedPackOffline() throws {
+        let run = try SampleApp(self, opensSettings: false)
+        let postbox = run.account.postbox
+        let pack = ItemCollectionId(namespace: Namespaces.ItemCollection.CloudStickerPacks, id: 4271)
+        let name = "SampleThumb"
+        let link = "https://t.me/addstickers/" + name
+        XCTAssertEqual(first(postbox.transaction { transaction in
+            transaction.getItemCollectionInfo(collectionId: pack) == nil
+        }), true)
+        run.app.visit(link)
+        try run.tap("modal-primary")
+        try run.settle("closed sticker sheet") { run.app.screens["modal"] == nil }
+        XCTAssertEqual(first(postbox.transaction { transaction in
+            transaction.getItemCollectionItems(collectionId: pack).count
+        }), 1)
+
+        run.app.visit("tg://addstickers?set=" + name)
+        try run.settle("installed sticker pack") { run.sheet == "Sample Thumb" && !run.shows("modal-primary") }
+        try run.tap("modal-more")
+        try run.pick(run.app.strings.localized("Message.Context.Delete"))
+        try run.settle("removed sticker sheet") { run.app.screens["modal"] == nil }
+        XCTAssertEqual(first(postbox.transaction { transaction in
+            transaction.getItemCollectionInfo(collectionId: pack) == nil
+        }), true)
+    }
+
+    func testStickerSetLoadsCachedEmojiOffline() throws {
+        let run = try SampleApp(self, opensSettings: false)
+        run.app.visit("tg://addemoji?set=SampleDiamond")
+        try run.settle("emoji pack") { run.sheet == "Sample Diamond" && run.shows("modal-primary") }
+        XCTAssertEqual(run.app.screens["modal"]?.value("packs").asList?.first?.fields?["kind"]?.asString, "emoji")
+    }
+
+    func testStickerSetRemovalDistinguishesCollectionsWithTheSameId() {
+        for (kind, namespace) in [("stickers", Namespaces.ItemCollection.CloudStickerPacks),
+                                  ("emoji", Namespaces.ItemCollection.CloudEmojiPacks),
+                                  ("masks", Namespaces.ItemCollection.CloudMaskPacks)] {
+            XCTAssertEqual(ClientStickerSet.collectionId(kind: kind, id: "42"), ItemCollectionId(namespace: namespace, id: 42))
+        }
+        XCTAssertNil(ClientStickerSet.collectionId(kind: "unknown", id: "42"))
+        XCTAssertNil(ClientStickerSet.collectionId(kind: "emoji", id: "invalid"))
+        XCTAssertNil(ClientStickerSet.collectionId(kind: nil, id: "42"))
+    }
+
+    func testStickerAndEmojiLinksPresentThePackSheetOffline() throws {
+        let run = try SampleApp(self, opensSettings: false)
+        for (link, emoji) in [
+            ("https://t.me/addstickers/Animals", false),
+            ("tg://addstickers?set=Animals", false),
+            ("https://t.me/addemoji/Custom_Animals", true),
+            ("tg://addemoji?set=Custom_Animals", true),
+        ] {
+            let previous = run.app.screens["modal"]
+            run.app.visit(link)
+            let sheet = try XCTUnwrap(run.app.screens["modal"], link)
+            XCTAssertFalse(sheet === previous, link)
+            XCTAssertEqual(sheet.value("emoji"), .bool(emoji), link)
+            XCTAssertEqual(sheet.value("linkPrefix"), .string("https://t.me/"), link)
+        }
+    }
+
     private func draft(_ run: SampleApp) -> String? { run.app.window?.value("draft").asString }
 
     private func isStart(_ run: SampleApp) -> Bool { run.app.window?.value("chat").fields?["start"] == true }

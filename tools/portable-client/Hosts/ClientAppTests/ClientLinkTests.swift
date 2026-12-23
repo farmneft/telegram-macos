@@ -38,6 +38,41 @@ final class ClientLinkTests: XCTestCase {
         XCTAssertEqual(title(run), "Kite Club")
     }
 
+    func testStickerSetInstallsAndRemovesCachedPackOffline() throws {
+        let run = try SampleApp(self, opensSettings: false)
+        let postbox = run.account.postbox
+        let pack = ItemCollectionId(namespace: Namespaces.ItemCollection.CloudStickerPacks, id: 4271)
+        let name = "SampleThumb"
+        let link = "https://t.me/addstickers/" + name
+        // Cache a real sample sticker by short name without installing the pack.
+        let seeded = first(postbox.transaction { transaction -> Bool in
+            let source = ItemCollectionId(namespace: Namespaces.ItemCollection.CloudAnimatedEmoji, id: 0)
+            guard let item = transaction.getItemCollectionItems(collectionId: source).first as? StickerPackItem else { return false }
+            let info = StickerPackCollectionInfo(id: pack, flags: [], accessHash: 0, title: "Sample Thumb", shortName: name,
+                                                thumbnail: nil, thumbnailFileId: nil, immediateThumbnailData: nil, hash: 1, count: 1)
+            guard let entry = CodableEntry(CachedStickerPack(info: info, items: [item], hash: info.hash)) else { return false }
+            let key = CachedStickerPack.cacheKey(shortName: name.lowercased())
+            transaction.putItemCacheEntry(id: ItemCacheEntryId(collectionId: Namespaces.CachedItemCollection.cachedStickerPacks, key: key), entry: entry)
+            return transaction.getItemCollectionInfo(collectionId: pack) == nil
+        })
+        XCTAssertEqual(seeded, true)
+        run.app.visit(link)
+        try run.tap("modal-primary")
+        try run.settle("closed sticker sheet") { run.app.screens["modal"] == nil }
+        XCTAssertEqual(first(postbox.transaction { transaction in
+            transaction.getItemCollectionItems(collectionId: pack).count
+        }), 1)
+
+        run.app.visit("tg://addstickers?set=" + name)
+        try run.settle("installed sticker pack") { run.sheet == "Sample Thumb" && !run.shows("modal-primary") }
+        try run.tap("modal-more")
+        try run.pick(run.app.strings.localized("Message.Context.Delete"))
+        try run.settle("removed sticker sheet") { run.app.screens["modal"] == nil }
+        XCTAssertEqual(first(postbox.transaction { transaction in
+            transaction.getItemCollectionInfo(collectionId: pack) == nil
+        }), true)
+    }
+
     func testStickerSetRemovalDistinguishesCollectionsWithTheSameId() {
         for (kind, namespace) in [("stickers", Namespaces.ItemCollection.CloudStickerPacks),
                                   ("emoji", Namespaces.ItemCollection.CloudEmojiPacks),

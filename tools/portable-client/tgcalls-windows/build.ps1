@@ -84,6 +84,18 @@ $target = "$Root/src/tgcalls-windows"
 New-Item -ItemType Directory $target | Out-Null
 tar -xf calls.tar -C $target
 Copy-Item "$PSScriptRoot/BUILD.gn", "$PSScriptRoot/call-lifecycle.cpp" -Destination $target
+$rootBuild = Join-Path $Root 'src/BUILD.gn'
+$graph = [IO.File]::ReadAllText($rootBuild)
+$anchor = '"//:webrtc_lib_link_test",'
+if ($graph.IndexOf($anchor) -lt 0 -or $graph.IndexOf($anchor) -ne $graph.LastIndexOf($anchor)) {
+    throw 'Unexpected WebRTC static library visibility list'
+}
+$consumers = @'
+"//:webrtc_lib_link_test",
+      "//tgcalls-windows:tgcalls",
+      "//tgcalls-windows:tgcalls_lifecycle_smoke",
+'@
+[IO.File]::WriteAllText($rootBuild, $graph.Replace($anchor, $consumers))
 @'
 group("tgcalls_windows") {
   deps = [ "//tgcalls-windows:tgcalls_lifecycle_smoke" ]

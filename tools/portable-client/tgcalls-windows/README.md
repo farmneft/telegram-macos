@@ -25,3 +25,7 @@ requested architecture. The build prefers 28000. When only 26100 is
 available it updates both SDK_VERSION constants in the temporary Chromium
 build tree before running hooks. It leaves the checkout and installed SDKs
 unchanged.
+
+The temporary WebRTC root BUILD.gn grants access to the static webrtc
+target only to two additional consumers, tgcalls and its lifecycle test.
+The script stops if the expected visibility entry is absent or ambiguous.

@@ -3,25 +3,32 @@ import PlatformServices
 
 public struct PhotoRequest: Equatable {
     static let headerBytes = 4
+    private static let dibFlag: UInt32 = 1 << 31
+
+    public enum Format: Equatable {
+        case encoded, windowsDIB
+    }
 
     public let maximumEdge: Int
     public let input: Data
+    public let format: Format
 
-    public init?(input: Data, maximumEdge: Int) {
+    public init?(input: Data, maximumEdge: Int, format: Format = .encoded) {
         guard !input.isEmpty, input.count <= ImageDecodeRequest.maximumInputBytes, (1 ... ImageDecodeRequest.maximumEdge).contains(maximumEdge) else { return nil }
         self.maximumEdge = maximumEdge
         self.input = input
+        self.format = format
     }
 
     public init?(_ body: Data) {
         var header = body.prefix(Self.headerBytes)
         guard let edge: UInt32 = header.take() else { return nil }
-        self.init(input: Data(body.dropFirst(Self.headerBytes)), maximumEdge: Int(edge))
+        self.init(input: Data(body.dropFirst(Self.headerBytes)), maximumEdge: Int(edge & ~Self.dibFlag), format: edge & Self.dibFlag == 0 ? .encoded : .windowsDIB)
     }
 
     public func encode() -> Data {
         var body = Data(capacity: Self.headerBytes + input.count)
-        body.put(UInt32(maximumEdge))
+        body.put(UInt32(maximumEdge) | (format == .windowsDIB ? Self.dibFlag : 0))
         body.append(input)
         return body
     }
@@ -71,8 +78,8 @@ public extension IsolatedOperation {
 
 public extension ImageDecodeIsolatedClient {
     @discardableResult
-    func photo(_ input: Data, maximumEdge: Int = 1280, timeout: TimeInterval = 20, completion: @escaping (Result<EncodedPhoto, IsolatedServiceError>) -> Void) -> IsolatedRequestHandle? {
-        guard let request = PhotoRequest(input: input, maximumEdge: maximumEdge) else {
+    func photo(_ input: Data, maximumEdge: Int = 1280, format: PhotoRequest.Format = .encoded, timeout: TimeInterval = 20, completion: @escaping (Result<EncodedPhoto, IsolatedServiceError>) -> Void) -> IsolatedRequestHandle? {
+        guard let request = PhotoRequest(input: input, maximumEdge: maximumEdge, format: format) else {
             completion(.failure(.invalidRequest))
             return nil
         }

@@ -16,14 +16,14 @@ final class ImageDecodeIsolatedTests: XCTestCase {
         return DecodedImage(width: words[0], height: words[1], pixels: (0 ..< words[0] * words[1]).flatMap { [UInt8($0 % words[0] % 256), 20, 30, 255] })
     }
 
-    private func client(_ answer: ((IsolatedHelperRequest) -> HeadlessIsolatedHelpers.Answer)? = nil) -> ImageDecodeIsolatedClient {
+    private func client(decodeDIB: @escaping (Data) -> Data? = { _ in nil }, _ answer: ((IsolatedHelperRequest) -> HeadlessIsolatedHelpers.Answer)? = nil) -> ImageDecodeIsolatedClient {
         let core = ImageDecodeHelperCore(decoder: { [unowned self] in solid($0, $1) }, photo: { input, edge in
             switch String(decoding: input, as: UTF8.self) {
             case "photo": return EncodedPhoto(width: edge, height: 9, jpeg: Self.jpeg).map { .success($0) } ?? .failure(.internalError)
             case "huge photo": return .failure(.resourceLimit)
             default: return .failure(.unsupportedInput)
             }
-        })
+        }, decodeDIB: decodeDIB)
         helpers.handle(IsolatedHelper.imageDecode.name) { request, reply in
             if let answer { return reply(answer(request)) }
             switch core.answer(request) {
@@ -92,15 +92,22 @@ final class ImageDecodeIsolatedTests: XCTestCase {
 
     private static let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 0xFF, 0xD9])
 
-    private func photo(_ client: ImageDecodeIsolatedClient, _ input: String, edge: Int = 1280) -> Result<EncodedPhoto, IsolatedServiceError> {
+    private func photo(_ client: ImageDecodeIsolatedClient, _ input: String, edge: Int = 1280, format: PhotoRequest.Format = .encoded) -> Result<EncodedPhoto, IsolatedServiceError> {
         let done = expectation(description: "photo")
         var outcome: Result<EncodedPhoto, IsolatedServiceError>?
-        client.photo(Data(input.utf8), maximumEdge: edge) {
+        client.photo(Data(input.utf8), maximumEdge: edge, format: format) {
             outcome = $0
             done.fulfill()
         }
         wait(for: [done], timeout: 5)
         return outcome ?? .failure(.cancelled)
+    }
+
+    func testDIBIsNormalizedInTheHelperBeforePhotoEncoding() throws {
+        let client = self.client(decodeDIB: { $0 == Data("DIB".utf8) ? Data("photo".utf8) : nil })
+        XCTAssertEqual(try photo(client, "DIB", edge: 640, format: .windowsDIB).get().jpeg, Self.jpeg)
+        XCTAssertEqual(photo(client, "photo", format: .windowsDIB).failure, .rejected(.unsupportedInput))
+        XCTAssertEqual(photo(client, "DIB").failure, .rejected(.unsupportedInput))
     }
 
     func testEncodesPhotosInTheHelper() throws {

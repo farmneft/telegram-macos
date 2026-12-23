@@ -4,6 +4,12 @@ import ImageDecodeHelperCore
 import ImageDecodeIsolated
 import IsolatedProcess
 import PlatformServices
+#if os(Windows)
+import PlatformWindows
+let clipboardDIB: (Data) -> Data? = WindowsClipboardCodec.decodeDIBToPNG
+#else
+let clipboardDIB: (Data) -> Data? = { _ in nil }
+#endif
 
 #if !os(macOS)
 let core = ImageDecodeHelperCore(decoder: { input, seconds in
@@ -21,6 +27,6 @@ let core = ImageDecodeHelperCore(decoder: { input, seconds in
     guard count != 0 else { return .failure(.unsupportedInput) }
     guard jpeg.indices.contains(count - 1) else { return .failure(.resourceLimit) }
     return EncodedPhoto(width: Int(width), height: Int(height), jpeg: Data(jpeg.prefix(count))).map { .success($0) } ?? .failure(.resourceLimit)
-})
+}, decodeDIB: clipboardDIB)
 ProcessIsolatedHelper.run(.imageDecode) { request, isCancelled in core.answer(request, isCancelled: isCancelled) }
 #endif

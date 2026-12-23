@@ -59,14 +59,24 @@ public final class Attachments {
 
     public func add(_ files: [URL], to place: PeerAndThreadId, asPhotos: Bool) {
         for file in files {
-            let id = Int64.random(in: 1 ... .max)
-            items[place, default: []].append(Item(id: id, name: file.lastPathComponent, ready: nil))
-            queue.async { [weak self, maker, maximumBytes] in
-                let result = maker.make(file, id: id, asPhoto: asPhotos, limit: maximumBytes)
-                DispatchQueue.main.async { self?.finish(id, place, result) }
-            }
+            add(file.lastPathComponent, to: place) { maker, id, limit in maker.make(file, id: id, asPhoto: asPhotos, limit: limit) }
         }
         changed?(place)
+    }
+
+    public func addPhoto(_ data: Data, format: PhotoRequest.Format = .encoded, to place: PeerAndThreadId) {
+        let name = "clipboard.jpg"
+        add(name, to: place) { maker, id, limit in maker.makePhoto(data, format: format, name: name, id: id, limit: limit) }
+        changed?(place)
+    }
+
+    private func add(_ name: String, to place: PeerAndThreadId, prepare: @escaping (AttachmentMaker, Int64, Int64) -> Result<Attachment, Refusal>) {
+        let id = Int64.random(in: 1 ... .max)
+        items[place, default: []].append(Item(id: id, name: name, ready: nil))
+        queue.async { [weak self, maker, maximumBytes] in
+            let result = prepare(maker, id, maximumBytes)
+            DispatchQueue.main.async { self?.finish(id, place, result) }
+        }
     }
 
     private func finish(_ id: Int64, _ place: PeerAndThreadId, _ result: Result<Attachment, Refusal>) {

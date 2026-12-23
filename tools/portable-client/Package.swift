@@ -230,7 +230,7 @@ let package = Package(
         .target(name: "CLoomMedia", path: "Sources/CLoomMedia", publicHeadersPath: "include", linkerSettings: mediaLink),
         .executableTarget(
             name: "ImageDecodeHelper",
-            dependencies: ["CLoomMedia", "ImageDecodeHelperCore", "ImageDecodeIsolated", "IsolatedProcess", "PlatformServices"],
+            dependencies: ["CLoomMedia", "ImageDecodeHelperCore", "ImageDecodeIsolated", "IsolatedProcess", "PlatformServices", windows],
             path: "Sources/ImageDecodeHelper",
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),

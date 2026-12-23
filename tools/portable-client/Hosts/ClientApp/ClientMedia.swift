@@ -196,6 +196,16 @@ final class ClientMedia {
         ClientResource(resource: resource, reference: .standalone(resource: resource), type: type, peerId: nil)
     }
 
+    func stickerPreview(_ file: TelegramMediaFile, pack: StickerPackReference) -> ClientItem {
+        item(file) { resource, type in
+            ClientResource(resource: resource, reference: .media(media: .stickerPack(stickerPack: pack, media: file), resource: resource), type: type, peerId: nil)
+        }
+    }
+
+    func drawStickerPreview(_ item: ClientItem, _ canvas: Canvas, _ rect: CGRect) -> Bool {
+        draw(item, canvas, rect)
+    }
+
     private func readAnimated() {
         guard !isReading else { return }
         isReading = true

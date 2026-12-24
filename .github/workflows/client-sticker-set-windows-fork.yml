@@ -1,0 +1,75 @@
+name: Portable client sticker sets on Windows
+
+on:
+  push:
+    branches: [ci-2848-python-sheets]
+
+permissions:
+  contents: read
+
+jobs:
+  sticker_sets:
+    runs-on: windows-2022
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: compnerd/gha-setup-swift@main
+        with:
+          swift-version: swift-6.2.3-release
+          swift-build: 6.2.3-RELEASE
+      - name: Fetch public portable-client dependencies
+        shell: pwsh
+        run: |
+          git config --global core.longpaths true
+          git init packages/Loom
+          git -C packages/Loom remote add origin https://github.com/TelegramMessenger/Loom.git
+          git clone --filter=blob:none --single-branch --branch loom-macos-pin https://github.com/TelegramMessenger/Telegram-iOS.git submodules/telegram-ios
+          git -C submodules/telegram-ios submodule update --init --depth 1 -- third-party/mtproto-engine third-party/libvpx/libvpx
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Stage portable-client sources
+        shell: pwsh
+        run: python -B tools/portable-client/stage.py C:/tgsticker
+      - name: Build and smoke-test the packaged client
+        id: pack
+        shell: pwsh
+        working-directory: C:/tgsticker/tree
+        run: python -B package.py C:/tgsticker/Telegram --smoke
+
+      - name: Capture each sheet in the packaged client and wait for its process
+        shell: python
+        working-directory: C:/tgsticker
+        run: |
+          import os, pathlib, subprocess, sys
+          root = pathlib.Path.cwd()
+          shots = root / "shots"
+          shots.mkdir()
+          program = root / "Telegram" / "ClientApp.exe"
+          env = os.environ.copy()
+          windows = pathlib.Path(env["SystemRoot"])
+          env["PATH"] = os.pathsep.join(map(str, [windows / "System32", windows]))
+          failed = []
+          for kind, link in [("stickers", "https://t.me/addstickers/SampleThumb"), ("emoji", "tg://addemoji?set=SampleDiamond")]:
+              target = shots / (kind + ".png")
+              args = [str(program), "--root", str(root / ("sample-" + kind)), "--sample", "--wait", "12", "--shot", str(target), link]
+              try:
+                  result = subprocess.run(args, cwd=root, env=env, capture_output=True, timeout=240)
+                  text = (result.stdout + result.stderr).decode(errors="replace")
+                  print(kind, result.returncode, target.exists(), text[-4000:])
+                  if result.returncode or not target.exists():
+                      failed.append(kind)
+              except subprocess.TimeoutExpired:
+                  print(kind, "timeout")
+                  failed.append(kind)
+          if failed:
+              sys.exit("Failed captures: " + ", ".join(failed))
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sample-sheets
+          path: C:/tgsticker/shots/*.png
+          if-no-files-found: warn

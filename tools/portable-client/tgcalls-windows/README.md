@@ -32,7 +32,9 @@ unchanged.
 
 The temporary WebRTC root BUILD.gn grants access to the static webrtc
 target to tgcalls, its lifecycle test and the call engine DLL.
-The script stops if the expected visibility entry is absent or ambiguous.
+It includes the built-in video encoder and decoder factories used by the
+tgcalls desktop adapter in webrtc.lib. The script stops if either expected
+entry is absent or ambiguous.
 
 When packages/TelegramCallsCore/Sources/CCallEngine is present, the build
 also compiles call_engine.cpp, call_audio.cpp and call_video.cpp with

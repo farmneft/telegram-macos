@@ -116,7 +116,17 @@ $consumers = @'
       "//tgcalls-windows:tgcalls",
       "//tgcalls-windows:tgcalls_lifecycle_smoke",
 '@
-[IO.File]::WriteAllText($rootBuild, $graph.Replace($anchor, $consumers))
+$graph = $graph.Replace($anchor, $consumers)
+$video = '"api/video_codecs:video_decoder_factory_template",'
+if ($graph.IndexOf($video) -lt 0 -or $graph.IndexOf($video) -ne $graph.LastIndexOf($video)) {
+    throw 'Unexpected WebRTC video factory dependency list'
+}
+$factories = @'
+"api/video_codecs:builtin_video_decoder_factory",
+      "api/video_codecs:builtin_video_encoder_factory",
+      "api/video_codecs:video_decoder_factory_template",
+'@
+[IO.File]::WriteAllText($rootBuild, $graph.Replace($video, $factories))
 @'
 group("tgcalls_windows") {
   deps = [ "//tgcalls-windows:tgcalls_lifecycle_smoke" ]

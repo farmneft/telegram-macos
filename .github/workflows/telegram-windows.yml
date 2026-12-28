@@ -1,0 +1,94 @@
+name: Telegram on Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ci/windows-**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: windows-2022
+    timeout-minutes: 350
+    env:
+      ENGINE: D:\e
+    steps:
+      - name: Git settings and disk
+        shell: bash
+        run: |
+          git config --global core.longpaths true
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          df -h
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: t
+      - name: Swift 6.4.4 without assertions
+        shell: pwsh
+        run: |
+          $setup = "$env:RUNNER_TEMP\swift.exe"
+          Invoke-WebRequest 'https://download.swift.org/swift-6.4.4-release/windows10/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE-windows10.exe' -OutFile $setup
+          $signature = Get-AuthenticodeSignature $setup
+          if ($signature.Status -ne 'Valid') { throw "Swift installer signature: $($signature.Status)" }
+          $p = Start-Process $setup -ArgumentList '/quiet','/norestart','OptionsInstallAssertsToolchain=0','OptionsInstallNoAssertsToolchain=1' -Wait -PassThru
+          if ($p.ExitCode -notin 0, 3010) { throw "Swift installer exited with $($p.ExitCode)" }
+          foreach ($scope in 'Machine', 'User') {
+            $sdk = [Environment]::GetEnvironmentVariable('SDKROOT', $scope)
+            if ($sdk) { "SDKROOT=$sdk" >> $env:GITHUB_ENV }
+            [Environment]::GetEnvironmentVariable('Path', $scope) -split ';' | Where-Object { $_ -match 'Swift' } | ForEach-Object { $_ >> $env:GITHUB_PATH }
+          }
+      - name: Tools
+        shell: pwsh
+        run: |
+          choco install nasm make ninja -y --no-progress
+          'C:\Program Files\NASM' >> $env:GITHUB_PATH
+          python -m pip install meson
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Versions
+        shell: bash
+        run: swift --version && rustc --version && cmake --version && ninja --version && meson --version && nasm -v && make --version
+      - name: Sources
+        shell: bash
+        working-directory: t
+        run: |
+          git submodule update --init -- packages/Loom third-party/widget-sandbox submodules/tlottie submodules/tinyasr submodules/libprisma submodules/tg_owt submodules/tgcalls
+          git clone --filter=blob:none --single-branch --branch loom-macos-pin https://github.com/TelegramMessenger/Telegram-iOS.git submodules/telegram-ios
+          git -C submodules/telegram-ios submodule update --init -- third-party/mtproto-engine third-party/td/td
+          git log -1 --format='%H %s'
+      - name: Engine
+        shell: pwsh
+        working-directory: t
+        run: python -B tools/engine/stage.py $env:ENGINE
+      - name: Build
+        shell: pwsh
+        working-directory: t
+        run: |
+          python -B packages/TelegramHost/build.py --engine $env:ENGINE 2>&1 | Tee-Object "$env:RUNNER_TEMP\build.log"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Open a chat, then close it, in the sample account
+        shell: pwsh
+        working-directory: t
+        run: |
+          $exe = Get-ChildItem packages\TelegramHost\.build -Recurse -Filter Telegram.exe | Where-Object FullName -Match 'debug' | Select-Object -First 1
+          if (-not $exe) { throw 'Telegram.exe not found' }
+          New-Item -ItemType Directory -Force shots, sample | Out-Null
+          $env:TG_OFFLINE_SEED_MESSAGES = '1'
+          $common = '--sample', "$PWD\sample", '--open', 'chat.screen', '--peer', '7770002', '--size', '1100x720', '--wait', '15'
+          & $exe.FullName @common --shot "$PWD\shots\chat.png" --tree "$PWD\shots\chat.json" 2>&1 | Tee-Object shots\chat.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $exe.FullName @common --key escape --wait 3 --shot "$PWD\shots\escape.png" --tree "$PWD\shots\escape.json" 2>&1 | Tee-Object shots\escape.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows
+          path: |
+            t/shots
+            ${{ runner.temp }}/build.log

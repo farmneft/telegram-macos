@@ -230,8 +230,8 @@ component HeaderContent(fold) {
             if p.title && progress > 0 {
                 Title(r: [titleX, heading.y, heading.show ? withStatus : size[0], 20], size: size, show: heading.show, alpha: progress)
             }
-            if (p.compose ?? "") != "" && (p.inlineCompose || progress > 0) {
-                HeaderButton(kind: p.compose, r: lowered(f.compose, p.inlineCompose ? shift : 0), alpha: p.inlineCompose ? 1 : progress, menu: true, appear: "fade")
+            if (p.compose ?? "") != "" && progress > 0 {
+                HeaderButton(kind: p.compose, r: f.compose, alpha: progress, menu: true, appear: "fade")
             }
             if locks {
                 let end = stories.shown ? stripStart + (fieldEnd - stripStart) * fraction : fieldEnd

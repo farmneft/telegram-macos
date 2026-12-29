@@ -68,11 +68,11 @@ public struct SearchTags: Hashable {
         case nil: return value.scope
         }
     }
-    public func location(_ value: SearchControllerMessaagesSourceValue, allowPaidStars: Int64? = nil, communityId: PeerId? = nil) -> SearchMessagesLocation {
+    public func location(_ value: SearchControllerMessaagesSourceValue, allowPaidStars: Int64? = nil) -> SearchMessagesLocation {
         if let peerTag {
             return .peer(peerId: peerTag, fromId: nil, tags: messageTags, reactions: nil, threadId: nil, minDate: nil, maxDate: nil)
         }
-        return .general(scope: scope(value, allowPaidStars: allowPaidStars), groupId: nil, tags: messageTags, minDate: nil, maxDate: nil, folderId: nil, communityId: communityId)
+        return .general(scope: scope(value, allowPaidStars: allowPaidStars), groupId: nil, tags: messageTags, minDate: nil, maxDate: nil, folderId: nil, communityId: nil)
     }
 }
 
@@ -109,7 +109,7 @@ package enum SearchPage: String {
         case (.channels, _): self = .channels
         case (.bots, _): self = .bots
         case (nil, .common(.root)) where options.contains(.chats): self = .recent
-        case (nil, .forum), (nil, .community): self = .target
+        case (nil, .forum): self = .target
         case (nil, _): self = .nothing
         }
     }
@@ -152,11 +152,10 @@ package enum SearchControllerTarget {
     case common(PeerGroupId)
     case forum(PeerId)
     case savedMessages(PeerId)
-    case community(PeerId)
     package var isForum: Bool {
         switch self {
         case .forum, .savedMessages: return true
-        case .common, .community: return false
+        case .common: return false
         }
     }
 }

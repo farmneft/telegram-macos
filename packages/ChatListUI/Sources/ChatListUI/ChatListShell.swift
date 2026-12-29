@@ -10,10 +10,8 @@ extension PeerListMode {
         switch self {
         case .plain: return "plain"
         case .folder(let group): return group == .archive ? "archive" : "folder"
-        case .filter: return "filter"
         case .forum: return "forum"
         case .savedMessagesChats: return "saved"
-        case .community: return "community"
         }
     }
 }

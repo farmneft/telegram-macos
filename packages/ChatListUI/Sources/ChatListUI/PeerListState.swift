@@ -24,12 +24,8 @@ extension PeerListMode {
             return .chatList(groupId: group._asGroup())
         case let .forum(peerId, _, _):
             return .forum(peerId: peerId)
-        case let .filter(filterId):
-            return .chatList(groupId: .group(filterId))
         case let .savedMessagesChats(peerId):
             return .savedMessagesChats(peerId: peerId)
-        case .community:
-            return .chatList(groupId: .root)
         }
     }
 }

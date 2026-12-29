@@ -37,10 +37,10 @@ func messageSections() = [256, 512, 8, 4, 16, 128, 2, -7, -6, -5]
 
 on beginSearch(s) {
     let archive = s.mode == "archive" && panels.menu == "archiveMenu"
-    let directory = !archive && !s.peer && !s.forum && s.mode != "forum" && s.mode != "saved" && s.mode != "community"
+    let directory = !archive && !s.peer && !s.forum && s.mode != "forum" && s.mode != "saved"
     let global = directory ? (s.downloads ? [-3] : []) + [-2, -1, 0] : []
     sections = s.focus ? global + messageSections() : []
-    target = archive ? "archivedChats" : s.mode == "community" && s.hashtag ? "root" :
+    target = archive ? "archivedChats" :
         (panels.railWidth != nil && s.mode == "forum") || (s.forum && (s.short || (!s.mini && s.full))) ? "topics" : s.mode
 }
 
@@ -75,7 +75,7 @@ on rowPlan(s) {
 }
 
 on listState(s) {
-    let hidden = s.hidden && contains(["plain", "folder", "filter", "community"], s.mode)
+    let hidden = s.hidden && contains(["plain", "folder"], s.mode)
     placeholder = s.loading ? (s.empty || !s.agents ? "loading" : "") : s.empty && !hidden ? "empty" : ""
     banner = chooseBanner(s, hidden)
 }
@@ -132,7 +132,7 @@ on returnList(typing) {
 
 on scrollUp(mode, force, searching, top, later) {
     decision = force ? "scroll" : searching ? "cancel" :
-        top && later == false && contains(["archive", "folder", "filter", "forum"], mode) ? "back" :
+        top && later == false && contains(["archive", "folder", "forum"], mode) ? "back" :
         top && later == false && mode == "saved" ? "stay" :
         later == true ? "reload" : top ? "stories" : "top"
 }
@@ -141,7 +141,7 @@ on archiveStatus(previous, toggle) { decision = previous == toggle ? 0 : toggle 
 
 on selection(mode, thread, mono) {
     decision = !thread ? (mode == "saved" ? "empty" : "peer") :
-        mode == "forum" ? "topic" : mode == "saved" ? "saved" : mode == "community" || mono ? "peer" : "forum"
+        mode == "forum" ? "topic" : mode == "saved" ? "saved" : mono ? "peer" : "forum"
 }
 
 on directShortcut(mode, force) { decision = force || contains(["forum", "archive", "folder"], mode) }
@@ -152,10 +152,6 @@ on highlightStep(key, rows, page, highlighted, atTop) {
 
 on shortcut(index, leading) {
     decision = index + leading
-}
-
-on navigationTitle(mode, filter, fallback) {
-    decision = mode == "filter" ? filter : fallback
 }
 
 on swipeIcon(id, maxSide, displayScale) {
@@ -288,6 +284,6 @@ on unreadBadge(count, markedUnread, mention, transfer) {
 
 on navigationOptions(mode, full, contacts, tokens) {
     let sidebar = mode == "forum" && !full
-    decision = ["back": contacts || mode == "folder" || mode == "archive" || mode == "filter",
+    decision = ["back": contacts || mode == "folder" || mode == "archive",
                 "slide": !sidebar && mode != "saved", "retainRail": sidebar, "left": sidebar ? (tokens.forumRailWidth ?? 70) : 0, "focus": !contacts]
 }

@@ -64,7 +64,6 @@ extension PeersListStateTests {
         XCTAssertEqual(title(.folder(.archive)), "Archived Chats")
         XCTAssertEqual(title(.forum(peerId, true, false)), "Forum")
         XCTAssertEqual(title(.forum(peerId, true, false), forum: "Design"), "Design")
-        XCTAssertEqual(title(.community(peerId)), "Chats")
         state.isContacts = true
         XCTAssertEqual(title(.plain), "Contacts")
         XCTAssertEqual(title(.savedMessagesChats(peerId: peerId)), "Saved Messages")

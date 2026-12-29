@@ -293,7 +293,6 @@ export func buildActiveRows(raw, revealed, excludedAds, excludeAllAds) {
     let miniAppLabel = l10n("ChatList.OpenMiniApp")
     let rawLocalRows =
         target == "forum" ? map(reverse(names.matching(raw.topics, "title", query)), t => makeTopicRow(t)) :
-        target == "community" ? map(names.matching(raw.communityPeers, "title", query), p => makeLocalPeerRow(p, accountPeerId, true, false, addLabel, miniAppLabel)) :
         target == "savedMessages" ? [] :
         buildCommonLocalRows(raw, query, listType, accountPeerId, addLabel, miniAppLabel)
 
@@ -429,12 +428,7 @@ func buildForumTopicsByIconRows(raw) {
 
 func buildEmptyTargetRows(raw) {
     let target = raw.target ?? "common"
-    let accountPeerId = raw.accountPeerId ?? ""
-    let addLabel = l10n("VoiceOver.Common.Add")
-    let miniAppLabel = l10n("ChatList.OpenMiniApp")
-    let rows =
-        target == "forum" ? map(reverse(raw.topics ?? []), t => makeTopicRow(t)) :
-        target == "community" ? map(raw.communityPeers ?? [], p => makeLocalPeerRow(p, accountPeerId, true, false, addLabel, miniAppLabel)) : []
+    let rows = target == "forum" ? map(reverse(raw.topics ?? []), t => makeTopicRow(t)) : []
     return filterHiddenRows(rows, raw.visibility, "")
 }
 

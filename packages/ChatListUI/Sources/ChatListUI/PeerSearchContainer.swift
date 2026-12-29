@@ -33,7 +33,6 @@ func configurePeerSearchTabs(_ tabs: LoomEmbeddedScreen?, state: PeerListState, 
         "hasForumPeer": .bool(state.forumPeer != nil),
         "hasPeerTag": .bool(state.peerTag != nil),
         "isForumLike": .bool(state.mode.isForumLike),
-        "isCommunity": .bool(state.mode.isCommunity),
         "hasDownloads": .bool(state.hasDownloads),
         "pages": pages.map { .list($0.map { .string(String($0.rawValue)) }) } ?? .null,
     ])])

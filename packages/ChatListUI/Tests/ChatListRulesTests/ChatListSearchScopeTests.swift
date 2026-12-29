@@ -20,11 +20,11 @@ final class ChatListSearchScopeTests: XCTestCase {
         }
         let peerTags = SearchTags(messageTags: .photoOrVideo, peerTag: peerId)
         XCTAssertFalse(peerTags.isEmpty)
-        XCTAssertEqual(peerTags.location(.allChats, communityId: communityId), .peer(peerId: peerId, fromId: nil, tags: .photoOrVideo, reactions: nil, threadId: nil, minDate: nil, maxDate: nil))
+        XCTAssertEqual(peerTags.location(.allChats), .peer(peerId: peerId, fromId: nil, tags: .photoOrVideo, reactions: nil, threadId: nil, minDate: nil, maxDate: nil))
         let generalTags = SearchTags(messageTags: nil, peerTag: nil, listType: .channels)
         XCTAssertTrue(generalTags.isEmpty)
-        let generalLocation = generalTags.location(.privateChats, communityId: communityId)
-        XCTAssertEqual(generalLocation, .general(scope: .channels, groupId: nil, tags: nil, minDate: nil, maxDate: nil, folderId: nil, communityId: communityId))
+        XCTAssertEqual(generalTags.location(.privateChats), .general(scope: .channels, groupId: nil, tags: nil, minDate: nil, maxDate: nil, folderId: nil, communityId: nil))
+        let generalLocation = SearchMessagesLocation.general(scope: .channels, groupId: nil, tags: nil, minDate: nil, maxDate: nil, folderId: nil, communityId: communityId)
         XCTAssertEqual(generalLocation.withUpdatedSouce(.groupChats), .general(scope: .groups, groupId: nil, tags: nil, minDate: nil, maxDate: nil, folderId: nil, communityId: communityId))
         XCTAssertEqual(peerTags.location(.allChats).withUpdatedSouce(.channels), peerTags.location(.allChats))
         XCTAssertTrue(SearchTags(messageTags: nil, peerTag: nil).location(.allChats).usesMessagesSource)
@@ -35,7 +35,7 @@ final class ChatListSearchScopeTests: XCTestCase {
 
         let targetCases: [(SearchControllerTarget, Bool)] = [
             (.common(.root), false), (.common(Namespaces.PeerGroup.archive), false),
-            (.forum(communityId), true), (.savedMessages(communityId), true), (.community(communityId), false),
+            (.forum(communityId), true), (.savedMessages(communityId), true),
         ]
         for (target, isForum) in targetCases {
             XCTAssertEqual(target.isForum, isForum)
@@ -60,7 +60,6 @@ final class ChatListSearchScopeTests: XCTestCase {
             (photos, home, all, nil, .results, .results),
             (chats, .common(Namespaces.PeerGroup.archive), all, nil, .nothing, .results),
             (chats, .savedMessages(peerId), all, nil, .nothing, .results),
-            (chats, .community(peerId), all, nil, .target, .results),
             (chats, .forum(peerId), all, nil, .target, .results),
             (chats, .forum(peerId), all, 7, .topics, .topics),
         ]

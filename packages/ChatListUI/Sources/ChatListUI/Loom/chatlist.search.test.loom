@@ -133,13 +133,13 @@ test "active search deduplicates saved, link, local, remote and toggles global s
     expect(state("results")[6].buttonState == nil)
 }
 
-test "cyrillic keyboard transform and arabic queries match community peers and forum topics" {
+test "cyrillic keyboard transform and arabic queries match forum topics" {
     handle("applyRaw", args: [[
         "mode": "active",
-        "target": "community",
+        "target": "forum",
         "query": "еуые",
         "accountPeerId": "1",
-        "communityPeers": [
+        "topics": [
             ["id": "43", "title": "Test Chat"],
             ["id": "42", "title": "أحمد"],
             ["id": "31", "title": "PlainBot"]
@@ -148,15 +148,14 @@ test "cyrillic keyboard transform and arabic queries match community peers and f
         "loading": false
     ]])
     expect(count(state("results")) == 2)
-    expect(state("results")[0].section == "chatsAndContacts")
-    expect(state("results")[1].id == "local.43" && state("results")[1].title == "Test Chat" && state("results")[1].control == nil)
+    expect(state("results")[1].title == "Test Chat")
 
     handle("applyRaw", args: [[
         "mode": "active",
-        "target": "community",
+        "target": "forum",
         "query": "أحم",
         "accountPeerId": "1",
-        "communityPeers": [
+        "topics": [
             ["id": "43", "title": "Test Chat"],
             ["id": "42", "title": "أحمد"],
             ["id": "31", "title": "PlainBot"]
@@ -165,7 +164,7 @@ test "cyrillic keyboard transform and arabic queries match community peers and f
         "loading": false
     ]])
     expect(count(state("results")) == 2)
-    expect(state("results")[1].id == "local.42" && state("results")[1].title == "أحمد")
+    expect(state("results")[1].title == "أحمد")
 
     handle("applyRaw", args: [[
         "mode": "active",

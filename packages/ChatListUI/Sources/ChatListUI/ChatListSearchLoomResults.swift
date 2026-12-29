@@ -212,7 +212,6 @@ enum ChatListSearchRaw {
         case .common: return "common"
         case .forum: return "forum"
         case .savedMessages: return "savedMessages"
-        case .community: return "community"
         }
     }
 }

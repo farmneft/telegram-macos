@@ -49,14 +49,6 @@ test "archive and saved messages differ in compact and expanded modes" {
     expect(!state("panels").search && state("panels").separator)
 }
 
-test "community puts both actions beside search in a single pane" {
-    handle("configure", args: [["mode": "community", "single": true]])
-    handle("arrange", args: [320, 0, 0, 0, 0, 2])
-    expect(state("frames").search == [50, 50, 216, 30])
-    expect(state("frames").compose == [276, 50, 30, 30])
-    expect(state("frames").back == [10, 50, 30, 30])
-}
-
 test "apps follow the window buttons and stories" {
     handle("configure", args: [["mode": "plain", "apps": true]])
     handle("arrange", args: [320, 0, 0, 0, 0, 2])
@@ -71,7 +63,7 @@ test "contacts and filters" {
     handle("configure", args: [["mode": "plain", "contacts": true, "apps": true, "servers": true]])
     expect(state("panels").compose == "contacts")
     expect(!state("panels").apps && !state("panels").proxy)
-    handle("configure", args: [["mode": "filter"]])
+    handle("configure", args: [["mode": "folder"]])
     expect(state("panels").navigation == 50 && state("panels").status == 10)
     expect(!state("panels").title)
 }
@@ -80,7 +72,7 @@ test "private lists suppress ordinary banners and the empty prompt but keep load
     handle("listState", args: [["mode": "plain", "hidden": true, "dismissed": true, "bids": true, "empty": true]])
     expect(state("banner") == "")
     expect(state("placeholder") == "")
-    handle("listState", args: [["mode": "filter", "hidden": true, "empty": true, "loading": true]])
+    handle("listState", args: [["mode": "folder", "hidden": true, "empty": true, "loading": true]])
     expect(state("banner") == "hiddenChatsAdd")
     expect(state("placeholder") == "loading")
     handle("listState", args: [["mode": "archive", "hidden": true, "empty": true, "bids": true]])
@@ -117,10 +109,7 @@ test "archive menu search scopes results to archived chats without global discov
     expect(state("sections") == [256, 512, 8, 4, 16, 128, 2, -7, -6, -5])
 }
 
-test "community hashtag searches the root while topic search stays local" {
-    handle("beginSearch", args: [["mode": "community", "hashtag": true, "focus": true]])
-    expect(state("target") == "root")
-    expect(state("sections") == [256, 512, 8, 4, 16, 128, 2, -7, -6, -5])
+test "topic search stays local" {
     handle("beginSearch", args: [["mode": "plain", "short": true, "forum": true, "focus": true]])
     expect(state("target") == "topics")
     handle("beginSearch", args: [["mode": "plain", "focus": true, "downloads": true]])
@@ -427,9 +416,6 @@ test "title buttons move the back button of pushed lists to the title row" {
     handle("configure", args: [["mode": "saved", "full": true, "titleActionWidth": 38]])
     handle("arrange", args: [320, 0, 0, 0, 0, 2])
     expect(state("frames").back == [10, 10, 30, 30] && state("frames").search == [10, 50, 300, 30])
-    handle("configure", args: [["mode": "community", "single": true, "titleActionWidth": 38]])
-    handle("arrange", args: [320, 0, 0, 0, 0, 2])
-    expect(state("frames").back == [10, 10, 30, 30] && state("frames").search == [10, 50, 256, 30])
 }
 
 test "without title buttons the drawer and back stay beside the search field" {

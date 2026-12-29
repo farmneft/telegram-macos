@@ -82,7 +82,6 @@ final class ChatListSearchSession<Context: AccountContextProtocol> {
     private let context: Context
     private let target: Target
     private let options: AppSearchOptions
-    private let communityId: EnginePeer.Id?
     typealias Open = (UIChatListEntryId?, EngineMessage.Id?, Bool, @escaping () -> Void) -> Void
     private let open: Open
     let loomSearch: ChatListSearchLoomResults
@@ -130,12 +129,11 @@ final class ChatListSearchSession<Context: AccountContextProtocol> {
         screen.analyticsScreen = searchTags?.text != nil ? AnalyticsScreen.searchHashtag : AnalyticsScreen.search
     }
 
-    init(context: Context, open: @escaping Open, options: AppSearchOptions, target: Target, communityId: EnginePeer.Id? = nil, tags: SearchTags = .init(messageTags: nil, peerTag: nil)) {
+    init(context: Context, open: @escaping Open, options: AppSearchOptions, target: Target, tags: SearchTags = .init(messageTags: nil, peerTag: nil)) {
         self.context = context
         self.open = open
         self.options = options
         self.target = target
-        self.communityId = communityId
         self.searchTags = tags
         self.loomSearch = ChatListSearchLoomResults(context: context)
         locationDisposable.set((context.openChatLocations |> deliverOnMainQueue).start(next: { [weak self] peerId in
@@ -253,7 +251,7 @@ final class ChatListSearchSession<Context: AccountContextProtocol> {
         let context = self.context
         let loomSearch = self.loomSearch
         let pages = searchMessagesState.get() |> distinctUntilChanged(isEqual: { $0 == nil && $1 == nil })
-        let sources = ChatListSearchSources(context: context, target: target, options: options, communityId: communityId,
+        let sources = ChatListSearchSources(context: context, target: target, options: options,
                                             pages: pages, stories: globalStorySearchState.get()) { [weak self] in self?.completePage($0) }
         let appearanceToken = Atomic(value: 0)
         let appearance = appearanceSignal |> map { ($0, appearanceToken.modify { $0 + 1 }) }

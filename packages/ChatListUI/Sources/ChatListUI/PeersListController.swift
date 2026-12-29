@@ -652,7 +652,7 @@ public class PeerListSession<Context: AccountContextProtocol> {
         guard let nav = navigationController else { return nil }
         let other = nav.controller === page ? nav.previousController : nav.previousController === page ? nav.controller : nil
         guard let other = other as? LoomScreenController, other !== page, let peers = Self.binding(other) else { return nil }
-        return other.stake.keepLeft > 0 || peers.mode.isForumLike || peers.mode.isCommunity ? other : nil
+        return other.stake.keepLeft > 0 || peers.mode.isForumLike ? other : nil
     }
 
     private func showSearchController(animated: Bool) {
@@ -668,10 +668,8 @@ public class PeerListSession<Context: AccountContextProtocol> {
             target = .forum(id)
         case ("saved", .savedMessagesChats(let id)): target = .savedMessages(id)
         case ("archivedChats", .folder(.archive)): target = .common(Namespaces.PeerGroup.archive)
-        case ("community", .community(let id)): target = .community(id)
         default: target = .common(.root)
         }
-        let searchCommunityId = search.target == "root" ? nil : mode.communityId
 
         let tags: [Tag] = [.chats] + search.sections
         var items: [LoomScreenHost] = []
@@ -684,7 +682,7 @@ public class PeerListSession<Context: AccountContextProtocol> {
             let session = ChatListSearchSession<Context>(context: context, open: { [weak self] id, messageId, close, cancelled in
                 if let id { self?.open(with: id, messageId: messageId, close: close, cancelled: cancelled) }
                 else { self?.pane.searchView.cancel(true) }
-            }, options: tag == .chats ? searchOptions : tag.searchOptions, target: target, communityId: searchCommunityId,
+            }, options: tag == .chats ? searchOptions : tag.searchOptions, target: target,
                 tags: tag == .chats ? .init(messageTags: nil, peerTag: nil) : tag.searchTags(state.peerTag?.id, hashtag: state.hashtag))
             guard let screen = LoomScreens.controller("chatlist.search", context: context, native: ["results": session.loomSearch]) as? LoomScreenController else { return }
             session.attach(screen)

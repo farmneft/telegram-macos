@@ -67,7 +67,7 @@ func titles() = map(tabs, tab => ["id": tab.id, "title": tab.title ?? l10n(tab.k
 func regularTabs(input) {
     let chats = input.hasForumPeer ? "ChatList.TopicsTag" : (input.hasPeerTag ? "ChatList.MessagesTag" : "ChatList.ChatsTag")
     let posts = input.hasHashtag ? [tab("-5", "Chat.Hashtag.PublicPosts")] : []
-    let showsDirectory = !input.hasPeerTag && !input.hasForumPeer && !input.isForumLike && !input.isCommunity
+    let showsDirectory = !input.hasPeerTag && !input.hasForumPeer && !input.isForumLike
     let directory = showsDirectory ? (input.hasDownloads ? [tab("-3", "ChatList.DownloadsTag")] : []) + [
         tab("-2", "ChatList.ChannelsTag"),
         tab("-1", "ChatList.AppsTag"),

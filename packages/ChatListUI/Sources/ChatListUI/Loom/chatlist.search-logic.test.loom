@@ -63,9 +63,6 @@ test "the messages header has a source menu only when the source filters the sea
     expect(buildActiveRows(["target": "savedMessages", "query": "ship", "messagesSource": "allChats",
         "messages": [["id": "message.1.0.1", "peerId": "1"]]], false, [], false)[0].source == nil)
 
-    expect(buildActiveRows(["target": "community", "query": "ship", "messagesSource": "allChats",
-        "messages": [["id": "message.99.0.1", "peerId": "99"]]], false, [], false)[0].dropdown == nil)
-
     expect(buildActiveRows(["target": "common", "query": "ship", "messagesSource": "",
         "messages": [["id": "message.10.0.1", "peerId": "10"]]], false, [], false)[0].dropdown == nil)
 

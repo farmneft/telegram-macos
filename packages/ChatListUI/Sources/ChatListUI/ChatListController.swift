@@ -293,16 +293,6 @@ public final class ChatListSession<Context: AccountContextProtocol>: PeerListSes
         let filterView = chatListFilterPreferences(engine: context.engine) |> deliverOnMainQueue |> distinctUntilChanged
         let filterBadges = chatListFilterItems(engine: context.engine, accountManager: context.sharedContext.accountManager) |> deliverOnMainQueue |> distinctUntilChanged
         switch mode {
-        case let .filter(filterId):
-            subscriptions.add(combineLatest(filterView, filterBadges).start(next: { [weak self] filters, badges in
-                var shouldBack = false
-                self?.updateFilter { current in
-                    let updated = filters.list.first { $0.folderId == filterId }
-                    if updated == nil { shouldBack = true }
-                    return current.withUpdatedFilter(updated).withUpdatedBadges(badges).withUpdatedTabs([])
-                }
-                if shouldBack { self?.navigationController?.back() }
-            }))
         case .folder:
             subscriptions.add(filterView.start(next: { [weak self] filters in
                 self?.updateFilter { $0.withUpdatedTabs(filters.list).withUpdatedSidebar(filters.sidebar).withUpdatedShowTags(filters.showTags) }
@@ -759,7 +749,7 @@ public final class ChatListSession<Context: AccountContextProtocol>: PeerListSes
     }
 
     private var defaultBarTitle: String {
-        commands.decide("navigationTitle", .string(mode.shellMode), .string(filterValue.filter.title), .string(localizedString("Telegram.ChatListController"))).text
+        localizedString("Telegram.ChatListController")
     }
 
     private func returnKeyAction() -> KeyHandlerResult {
@@ -786,9 +776,9 @@ public final class ChatListSession<Context: AccountContextProtocol>: PeerListSes
 
         subContext = mode == .plain ? context.engine.payments.peerStarsSubscriptionsContext(starsContext: nil, missingBalance: true) : nil
         switch mode {
-        case .folder, .plain, .filter:
+        case .folder, .plain:
             downloadsSummary = DownloadsSummary(accountFetchManager(for: context) as! FetchManagerImpl, context: context)
-        case .forum, .savedMessagesChats, .community:
+        case .forum, .savedMessagesChats:
             downloadsSummary = nil
         }
         super.init(context, followsNavigation: !modal, mode: mode, searchOptions: [.messages, .chats])
@@ -800,11 +790,10 @@ public final class ChatListSession<Context: AccountContextProtocol>: PeerListSes
         page.hostedSwipeAllowed = { [weak self] in self?.supportSwipes ?? false }
         page.barTitle = defaultBarTitle
         switch mode {
-        case .plain, .filter, .folder(.root): page.analyticsScreen = .chatList
+        case .plain, .folder(.root): page.analyticsScreen = .chatList
         case .folder(.archive): page.analyticsScreen = .chatListArchive
         case .forum: page.analyticsScreen = .chatForumTopics
         case .savedMessagesChats: page.analyticsScreen = .chatSavedChats
-        case .community: break
         }
     }
 

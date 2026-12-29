@@ -3,16 +3,8 @@ import TelegramCore
 public enum PeerListMode : Equatable {
     case plain
     case folder(EngineChatList.Group)
-    case filter(Int32)
     case forum(EnginePeer.Id, Bool, Bool)
     case savedMessagesChats(peerId: EnginePeer.Id)
-    case community(EnginePeer.Id)
-
-    public var isCommunity: Bool { communityId != nil }
-    public var communityId: EnginePeer.Id? {
-        if case let .community(id) = self { return id }
-        return nil
-    }
 
     public var isForumLike: Bool { isForum || isSavedMessages }
     public var isPlain: Bool { self == .plain || isForumLike || groupId == .archive }

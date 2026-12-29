@@ -67,7 +67,7 @@ private struct ActiveLocal {
     var localUnread: [PeerId: UnreadSearchBadge] = [:]
     var localStories: [PeerId: PeerStoryStats?] = [:]
     var topics: [EngineChatList.Item] = []
-    var communityPeers: [EnginePeer] = [], savedPeers: [EnginePeer] = []
+    var savedPeers: [EnginePeer] = []
     var savedIsSelf = false
 }
 
@@ -93,7 +93,6 @@ struct ChatListSearchSources {
     let context: any AccountContextProtocol
     let target: SearchControllerTarget
     let options: AppSearchOptions
-    let communityId: PeerId?
     let pages: Signal<SearchMessagesCache?, NoError>
     let stories: Signal<StoryListContext.State?, NoError>
     let completePage: (Int) -> Void
@@ -130,18 +129,6 @@ struct ChatListSearchSources {
             let raw = b.topics(topics)
             return b.output(["target": .string("forum"), "query": .string(query), "topics": raw, "loading": .bool(false)])
         })
-    }
-
-    private func communityPeers(_ peerId: PeerId) -> Signal<[EnginePeer], NoError> {
-        let engine = self.engine
-        return engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.CachedData(id: peerId))
-        |> map { ($0 as? CachedCommunityData)?.linkedPeers.map(\.peerId) ?? [] }
-        |> distinctUntilChanged
-        |> mapToSignal { ids -> Signal<[EnginePeer], NoError> in
-            guard !ids.isEmpty else { return .single([]) }
-            return engine.data.subscribe(EngineDataMap(ids.map(TelegramEngine.EngineData.Item.Peer.Peer.init(id:))))
-            |> map { peerMap in ids.compactMap { peerMap[$0] ?? nil } }
-        }
     }
 
     private func forumThreadInfo(_ result: SearchMessagesResult) -> Signal<[MessageId: MessageHistoryThreadData], NoError> {
@@ -193,7 +180,7 @@ struct ChatListSearchSources {
             if groupId != .root {
                 location = .general(scope: .everywhere, groupId: groupId, tags: tags.messageTags, minDate: nil, maxDate: nil, folderId: nil, communityId: nil)
             } else {
-                location = tags.location(.allChats, communityId: communityId)
+                location = tags.location(.allChats)
                 if tags.isEmpty, !isHashtag, options.contains(.chats), tags.listType != .bots {
                     let ads: Signal<[AdPeer], NoError> = query.length >= 4 ? engine.peers.searchAdPeers(query: query) : .single([])
                     let found = HiddenChatsEntry.shared.cleared(for: query)
@@ -217,9 +204,6 @@ struct ChatListSearchSources {
         case let .forum(peerId):
             location = .peer(peerId: peerId, fromId: nil, tags: tags.messageTags, reactions: nil, threadId: nil, minDate: nil, maxDate: nil)
             local = engine.searchChatListItems(.forum(peerId: peerId), loaded: true) |> map { ActiveLocal(topics: $0) }
-        case let .community(peerId):
-            location = tags.location(.allChats, communityId: peerId)
-            local = communityPeers(peerId) |> map { ActiveLocal(communityPeers: $0) }
         }
 
         var messages: Signal<ActiveMessages, NoError> = .single(ActiveMessages())
@@ -275,7 +259,6 @@ struct ChatListSearchSources {
                 return ChatListSearchRaw.peer(peer, unread: remote.unread[found.peer.id] ?? .none, subscribers: found.subscribers.map(Int.init))
             }
             let topics = b.topics(local.topics)
-            let community: [Value] = local.communityPeers.map { b.plain($0._asPeer()) }
             let saved: [Value] = local.savedPeers.map { b.plain($0._asPeer()) }
             let found: Value = messages.result.map { b.messages($0, target: target, accountPeerId: ownId, threadInfo: target.isForum ? messages.threadInfo : $0.threadInfo) } ?? .list([])
             let hashtagMessages: Value = hashtag.0.map { b.messages($0, target: target, accountPeerId: ownId, threadInfo: $0.threadInfo, collect: 3) } ?? .list([])
@@ -292,7 +275,7 @@ struct ChatListSearchSources {
                 "messagesSource": .string(location.usesMessagesSource ? scope.messagesSource.id : ""),
                 "includeChats": .bool(options.contains(.chats)), "hasTags": .bool(!tags.isEmpty), "accountPeerId": accountPeerId,
                 "localPeers": .list(localPeers), "remoteLocalPeers": .list(remoteLocal), "remoteGlobalPeers": .list(remoteGlobal),
-                "adPeers": .list(ads), "topics": topics, "communityPeers": .list(community),
+                "adPeers": .list(ads), "topics": topics,
                 "savedPeers": .list(saved), "savedIsSelf": .bool(local.savedIsSelf), "messages": found,
                 "hashtagMessages": hashtagMessages, "hashtagTotalCount": .int(Int(hashtag.0?.totalCount ?? 0)),
                 "hasCachedHashtag": .bool(hashtag.1 != nil), "stories": stories, "loading": .bool(loading)
@@ -362,7 +345,7 @@ struct ChatListSearchSources {
         let target = self.target
         let completePage = self.completePage
         let ownId = context.peerId
-        let location = tags.location(.allChats, allowPaidStars: approval?.price?.value, communityId: communityId)
+        let location = tags.location(.allChats, allowPaidStars: approval?.price?.value)
         return pages |> mapToSignal { cache in
             let cached = cache?.scope == scope ? cache?.messages : nil
             var signal = engine.messages.searchMessages(location: location, query: query, state: cached?.state)
@@ -442,19 +425,12 @@ struct ChatListSearchSources {
     }
 
     private func emptyTarget() -> Signal<SearchRawOutput, NoError> {
-        let accountPeerId = Value.peerKey(context.peerId)
         switch target {
         case let .forum(peerId):
             return engine.searchChatListItems(.forum(peerId: peerId), loaded: true) |> map { items in
                 var b = ChatListSearchPayload(raw: .null)
                 let topics = b.topics(items)
                 return b.output(["target": .string("forum"), "topics": topics], clearsLocation: true)
-            }
-        case let .community(peerId):
-            return communityPeers(peerId) |> map { peers in
-                var b = ChatListSearchPayload(raw: .null)
-                let raw: [Value] = peers.map { b.plain($0._asPeer()) }
-                return b.output(["target": .string("community"), "accountPeerId": accountPeerId, "communityPeers": .list(raw)], clearsLocation: true)
             }
         default:
             return .single(SearchRawOutput(payload: ChatListSearchPayload(raw: .record(LoomRecord([:]))), clearsLocation: true))

@@ -18,6 +18,10 @@ if args.account:
 keys = args.source.with_name('ApplicationSpecificPreferencesKeys.swift').read_text()
 start = keys.index('public extension ItemCacheEntryId {')
 source += keys[start:keys.index('\n}', start) + 2]
+engine = root / 'submodules/telegram-ios/submodules/TelegramCore/Sources/TelegramEngine'
+cache = (engine / 'ItemCache/TelegramEngineItemCache.swift').read_text()
+source += '\n' + cache[cache.index('public typealias EngineDataBuffer'):cache.index('public extension TelegramEngineUnauthorized')]
+source += next(line for line in (engine / 'Utils/EnginePostboxCoding.swift').read_text().splitlines() if ' EngineItemCacheEntryId ' in line) + '\n'
 source = source.replace('public ', '').replace('package ', '')
 profile = args.profile.read_text()
 a = profile.index('func togglePermissionsGeo()')

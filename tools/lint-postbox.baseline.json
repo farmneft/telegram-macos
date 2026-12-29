@@ -28,7 +28,7 @@
  "packages/HTMLBubbles": 3,
  "packages/HiddenChats": 2,
  "packages/ImageCanvasUI": 1,
- "packages/InAppSettings": 3,
+ "packages/InAppSettings": 2,
  "packages/InAppSettings:tests": 1,
  "packages/InlineStickerLayer": 12,
  "packages/InlineStickerLayer:tests": 3,
@@ -60,5 +60,5 @@
  "packages/TelegramUtils": 10,
  "packages/TelegramUtils:tests": 3,
  "packages/WalletUI": 1,
- "packages/WebAppUI:tests": 3
+ "packages/WebAppUI:tests": 2
 }

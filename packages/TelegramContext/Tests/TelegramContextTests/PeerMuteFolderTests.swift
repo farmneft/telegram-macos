@@ -17,17 +17,19 @@ final class PeerMuteFolderTests: XCTestCase {
     func testAFolderIsMutedWhenEveryChatInItIsMutedAsTheListShowsIt() throws {
         let engine = TelegramEngine(account: try OfflineAccount.open(at: root.path).account), postbox = engine.account.postbox
         let now: Int32 = 1_800_000_000
-        let running = channel(1, broadcast: true), ended = channel(2, broadcast: true), plain = channel(3, broadcast: true), group = channel(4, broadcast: false), untouched = channel(6, broadcast: true)
+        let running = channel(1, broadcast: true), ended = channel(2, broadcast: true), plain = channel(3, broadcast: true), group = channel(4, broadcast: false), untouched = channel(6, broadcast: true), past = channel(7, broadcast: true)
         let community = TelegramCommunity(id: EnginePeer.Id(namespace: Namespaces.Peer.CloudChannel, id: ._internalFromInt64Value(5)), accessHash: nil, title: "T", photo: [], creationDate: 0, participationStatus: .member, flags: [], collapsedInDialogs: nil, adminRights: nil, defaultBannedRights: nil)
         func settings(_ state: PeerMuteState) -> TelegramPeerNotificationSettings { TelegramPeerNotificationSettings(muteState: state, messageSound: .default, displayPreviews: .default, storySettings: .default) }
         let folders: [[EnginePeer.Id]] = [[running.id, plain.id], [running.id, ended.id], [running.id, group.id], [plain.id], [], [community.id], [untouched.id], [EnginePeer.Id(namespace: Namespaces.Peer.CloudChannel, id: ._internalFromInt64Value(99))]]
         let answers = try OfflineAccount.first(updateGlobalNotificationSettingsInteractively(postbox: postbox) { settings in var settings = settings; settings.channels.enabled = false; return settings }
             |> mapToSignal { _ in postbox.transaction { transaction in
-                transaction.updatePeersInternal([running, ended, plain, group, community, untouched] as [EngineRawPeer]) { _, new in new }
-                transaction.updateCurrentPeerNotificationSettings([running.id: settings(.muted(until: now + 100)), ended.id: settings(.muted(until: now - 100)), plain.id: settings(.default)])
+                transaction.updatePeersInternal([running, ended, plain, group, community, untouched, past] as [EngineRawPeer]) { _, new in new }
+                transaction.updateCurrentPeerNotificationSettings([running.id: settings(.muted(until: now + 100)), ended.id: settings(.muted(until: now - 100)), plain.id: settings(.default), past.id: settings(.muted(until: 1))])
             } }
             |> mapToSignal { _ in combineLatest(folders.map { PeerMuteRules.allMuted(engine, peerIds: $0, serverNow: now) }) },
             timeout: 10)
         XCTAssertEqual(answers, [true, false, false, true, true, true, true, false])
+        let toggled = try OfflineAccount.first(PeerMuteRules.toggle(engine, peerId: past.id, threadId: nil) |> mapToSignal { engine.data.get(TelegramEngine.EngineData.Item.Peer.StoredNotificationSettings(id: past.id)) }, timeout: 10)
+        XCTAssertEqual(toggled?.muteState, .muted(until: .max))
     }
 }

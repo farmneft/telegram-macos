@@ -106,6 +106,44 @@ test "basic group follows the same rules as a supergroup" {
     expect(element("perm.4").text == "Send Media 9/10")
 }
 
+test "the boost option of a basic group upgrades it and opens the same page in the new group" {
+    scenario("groupUpgrade")
+    set(deferChanges: false)
+    tap("restrictBoosters")
+    expect(boosters == 1 && slowBusy && upgrading)
+    tap("restrictBoosters")
+    handle("select", args: ["boostCount", 2])
+    handle("select", args: ["slowMode", 3])
+    expect(boosters == 1)
+    expectCall("peers.setBoostsToUnrestrict", args: ["42", 1], count: 1)
+    expectCall("peers.setSlowMode", count: 0)
+    advance(100)
+    expectCall("navigate.upgradedChat", args: ["4200", "peer.permissions"], count: 1)
+    expect(!slowBusy)
+}
+
+test "saving the boost option of a basic group upgrades it once" {
+    scenario("groupUpgrade")
+    set(deferChanges: true)
+    tap("restrictBoosters")
+    expectCall("peers.setBoostsToUnrestrict", count: 0)
+    handle("primary")
+    advance(100)
+    expectCall("peers.setBoostsToUnrestrict", args: ["42", 1], count: 1)
+    expectCall("navigate.upgradedChat", args: ["4200", "peer.permissions"], count: 1)
+    expectCall("navigate.back", count: 0)
+    expectCall("ui.info", count: 0)
+}
+
+test "a basic group that cannot be upgraded puts the boost option back" {
+    scenario("groupUpgradeRefused")
+    set(deferChanges: false)
+    tap("restrictBoosters")
+    advance(100)
+    expect(boosters == nil && !slowBusy && !upgrading)
+    expectCall("ui.open", args: ["channel.inactive", ["reason": "Upgrade.ChannelsTooMuch"], "modal"], count: 1)
+}
+
 test "the boost option shows for a ban on one kind of media and for the slow mode" {
     set(deferChanges: false, data: ["ready": true, "kind": "group", "defaultFlags": 524288, "maxStars": 10000])
     expect(element("restrictBoosters").exists)

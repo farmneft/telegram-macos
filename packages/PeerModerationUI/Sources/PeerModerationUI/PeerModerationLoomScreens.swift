@@ -88,24 +88,25 @@ final class PeerPermissionsPage: LoomBoundLibrary, LoomPageBackend {
         guard let context, context.account === backend.engine.account else { return false }
         let peers = backend.engine.peers
         let operation: (EnginePeer.Id) -> Signal<Void, ConvertGroupToSupergroupError>
-        func confirm(_ key: String, _ request: @escaping (EnginePeer.Id) -> Signal<Never, NoError>, _ holds: @escaping (TelegramChannel?, EngineCachedPeerData?) -> Bool) {
-            guard let id = backend.peerId(key), id == peerId || id == upgradedPeerId else { return call.fail("failed") }
+        func confirm(_ key: String, _ request: @escaping (EnginePeer.Id) -> Signal<Never, NoError>, _ holds: @escaping (TelegramChannel?, EngineCachedPeerData?) -> Bool) -> Bool {
+            guard let id = backend.peerId(key), id == peerId || id == upgradedPeerId else { call.fail("failed"); return true }
             let signal = backend.engine.confirmed(request(id), in: id) { holds($0 as? TelegramChannel, $1) } |> castError(Void.self) |> mapToSignal { matches -> Signal<Void, Void> in matches ? .complete() : .fail(Void()) }
             backend.whenVisible(id, otherwise: { call.fail("failed") }) { backend.complete(call, signal) }
+            return true
         }
         switch write.fields {
+        case let .setBoostsToUnrestrict(key, boosts) where peerId.namespace == Namespaces.Peer.CloudGroup && backend.peerId(key) == peerId:
+            operation = { peers.updateChannelBoostsToUnlockRestrictions(peerId: $0, boosts: Int32(boosts ?? 0)) |> castError(ConvertGroupToSupergroupError.self) |> map { _ in } }
         case let .setBoostsToUnrestrict(key, boosts):
             let boosts = Int32(boosts ?? 0)
-            confirm(key, { peers.updateChannelBoostsToUnlockRestrictions(peerId: $0, boosts: boosts) }) { _, cached in
+            return confirm(key, { peers.updateChannelBoostsToUnlockRestrictions(peerId: $0, boosts: boosts) }) { _, cached in
                 ((cached as? CachedChannelData)?.boostsToUnrestrict ?? 0) == boosts
             }
-            return true
         case let .setPaidMessagePrice(key, price):
             let stars = price.map { StarsAmount(value: Int64($0), nanos: 0) }
-            confirm(key, { peers.updateChannelPaidMessagesStars(peerId: $0, stars: stars, broadcastMessagesAllowed: false) }) { channel, _ in
+            return confirm(key, { peers.updateChannelPaidMessagesStars(peerId: $0, stars: stars, broadcastMessagesAllowed: false) }) { channel, _ in
                 (channel?.sendPaidMessageStars?.value ?? 0) == stars?.value ?? 0
             }
-            return true
         case let .setDefaultRights(key, mask):
             guard let id = backend.peerId(key), id == peerId || id == upgradedPeerId else { call.fail("failed"); return true }
             let signal = context.setDefaultRights(.init(flags: .init(rawValue: Int32(clamping: mask)), untilDate: .max), in: id)
@@ -127,7 +128,6 @@ final class PeerPermissionsPage: LoomBoundLibrary, LoomPageBackend {
             ? peers.convertGroupToSupergroup(peerId: peerId) |> mapToSignal { id in operation(id) |> mapToSignal { _ in .complete() } |> then(.single(Optional(id))) }
             : operation(peerId) |> map { _ in nil }
         let signal = write.operation == .setMemberRights ? pendingToast(upgrade, for: context.hostWindow) : upgrade
-        call.waiveTimeout()
         backend.whenVisible(peerId, otherwise: { call.fail("failed") }) { [weak self, weak backend] in
             backend?.complete(call, signal, value: { [weak self] id in
                 self?.upgradedPeerId = id

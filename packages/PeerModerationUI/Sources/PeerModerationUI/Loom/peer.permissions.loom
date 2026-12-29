@@ -76,6 +76,7 @@ func isPermissionSelected(bit) = isRightOn(effectiveFlags(), bit, 0)
 func isPermissionEnabled(bit) = !(data.isPublic == true && contains(publicRestrictedBits(), bit))
 func canConvert() = data.kind == "channel" && data.memberCount != nil && (data.maxSupergroupMembers ?? 0) - data.memberCount < 1000 && data.isCreator == true && data.gigagroup != true
 func paidAvailable() = data.kind == "channel" && data.gigagroup != true && data.paidMessagesAvailable == true
+func upgradingGroup() = data.kind == "group" && slowBusy
 func slowAfterBoosts() = data.kind == "group" || (deferChanges && data.kind == "channel" && data.gigagroup != true)
 func boostsVisible() = sendRestricted(deferChanges ? slowSeconds() : data.kind == "channel" ? data.slowMode ?? 0 : 0)
 func kickedText() = (data.kickedCount ?? 0) > 0 ? counts.grouped(str(data.kickedCount), data.kickedCount) : ""
@@ -111,7 +112,7 @@ on toggle(id) {
         price = before != nil ? nil : lastPrice ?? (deferChanges ? min(10, data.maxStars) : 500)
         lastPrice = before
         if !deferChanges { emit("sendPrice", price) }
-    } else if id == "restrictBoosters" {
+    } else if id == "restrictBoosters" && !upgradingGroup() {
         let before = boosters
         boosters = before != nil ? nil : lastBoosters ?? 1
         lastBoosters = before
@@ -131,14 +132,24 @@ on sendPrice(sent) {
 }
 
 on sendBoosters(sent) {
+    let basic = data.kind == "group"
+    if basic {
+        slowBusy = true
+        upgrading = true
+    }
     try {
-        await peers.setBoostsToUnrestrict(peerId, sent)
+        let upgradedId = await peers.setBoostsToUnrestrict(peerId, sent)
+        if basic { emit("upgraded", upgradedId) }
     } catch err {
-        if boosters == sent && err != "cancelled" {
+        if basic {
+            boosters = data.boosters
+            emit("upgradeFailed", err)
+        } else if boosters == sent && err != "cancelled" {
             boosters = data.boosters
             ui.info(l10n("UnknownError"))
         }
     }
+    if basic { slowBusy = false }
 }
 
 on loadMore(id) {
@@ -213,7 +224,7 @@ on select(id, index) {
             }
             slowBusy = false
         }
-    } else if id == "boostCount" {
+    } else if id == "boostCount" && !upgradingGroup() {
         boosters = index + 1
         if !deferChanges { emit("sendBoosters", boosters) }
     }
@@ -240,7 +251,9 @@ on primary() {
                 let reply = upgraded != nil ? await peers.setDefaultRights(target, rights) : await race(peers.setDefaultRights(target, rights), time.sleep(saveReplyTimeout))
                 if !saveReplyOutcome(reply).saved { saveDeadlineExpired(); return }
             }
-            if boosts != data.boosters {
+            if boosts != data.boosters && data.kind == "group" && upgraded == nil {
+                upgraded = await peers.setBoostsToUnrestrict(target, boosts)
+            } else if boosts != data.boosters {
                 let reply = upgraded != nil ? await peers.setBoostsToUnrestrict(target, boosts) : await race(peers.setBoostsToUnrestrict(target, boosts), time.sleep(saveReplyTimeout))
                 if !saveReplyOutcome(reply).saved { saveDeadlineExpired(); return }
             }
@@ -345,7 +358,7 @@ SettingsPage(ready: data.ready, sections: [
     ["hidden": deferChanges || data.kind != "channel" || data.gigagroup == true, "gap": 0, "footer": slowDescription(deferChanges ? slowSeconds() : data.slowMode ?? 0), "rows": [
         ["kind": "slowMode", "id": "slowMode"]]],
     ["hidden": !boostsVisible(), "footer": l10n(boosters != nil ? "ChannelPermission.RestrictBoosters.Active" : "ChannelPermission.RestrictBoosters.NonActive"), "rows": [
-        ["kind": "switch", "id": "restrictBoosters", "title": l10n("ChannelPermission.RestrictBoosters"), "on": boosters != nil],
+        ["kind": "switch", "id": "restrictBoosters", "title": l10n("ChannelPermission.RestrictBoosters"), "on": boosters != nil, "pending": upgradingGroup() && boosters != data.boosters],
         ["kind": "boostCount", "id": "boostCount", "hidden": boosters == nil]]],
     ["id": "slowHeader", "hidden": !slowAfterBoosts()],
     ["hidden": !slowAfterBoosts(), "gap": 0, "footer": slowDescription(deferChanges ? slowSeconds() : 0), "rows": [
@@ -358,7 +371,7 @@ SettingsPage(ready: data.ready, sections: [
         if r.kind == "slowMode" || r.kind == "slowModeOff" {
             StepSliderRow(value: findIndex(slowValues(), v => v == slowSeconds()), steps: slowSteps(), id: r.id).busy(slowBusy)
         } else {
-            StepSliderRow(value: boosters - 1, steps: ["1", "2", "3", "4", "5"], id: r.id).accessibility(l10n("VoiceOver.Permissions.BoostsRequired"))
+            StepSliderRow(value: boosters - 1, steps: ["1", "2", "3", "4", "5"], id: r.id).busy(upgradingGroup()).accessibility(l10n("VoiceOver.Permissions.BoostsRequired"))
         }
     }
     slot section(s) {

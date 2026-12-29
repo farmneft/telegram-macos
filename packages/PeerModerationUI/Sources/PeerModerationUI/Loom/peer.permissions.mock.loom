@@ -170,3 +170,17 @@ scenario "saveMultiple" {
     library("peers.setBoostsToUnrestrict", ["value": nil, "delayMs": 1])
     library("peers.setPaidMessagePrice", ["value": nil, "delayMs": 1])
 }
+
+scenario "groupUpgrade" {
+    state(peerId: "42")
+    library("peers.restricted", ["members": [], "more": false, "loading": false])
+    library("peers.moderation", ["kind": "group", "isForum": false, "isPublic": false, "defaultFlags": 524288, "maxStars": 10000, "commissionPermille": 850])
+    library("peers.setBoostsToUnrestrict", ["value": "4200", "delayMs": 100])
+}
+
+scenario "groupUpgradeRefused" {
+    state(peerId: "42")
+    library("peers.restricted", ["members": [], "more": false, "loading": false])
+    library("peers.moderation", ["kind": "group", "isForum": false, "isPublic": false, "defaultFlags": 524288, "maxStars": 10000, "commissionPermille": 850])
+    library("peers.setBoostsToUnrestrict", ["error": "tooManyChannels", "delayMs": 100])
+}

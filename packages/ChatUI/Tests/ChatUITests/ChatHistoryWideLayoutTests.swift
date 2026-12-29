@@ -3,6 +3,7 @@ import XCTest
 import ChatCore
 import ChatHistoryModel
 import InputDataUI
+import LoomCore
 @testable import ChatUI
 
 func applyChatTokens(_ tokens: [String: Int]?) {
@@ -18,6 +19,11 @@ final class ChatHistoryWideLayoutTests: XCTestCase {
         super.tearDown()
     }
 
+    private func number(_ name: String, in layout: Value) -> CGFloat? {
+        guard case let .record(fields) = layout else { return nil }
+        return fields[name]?.asDouble.map { CGFloat($0) }
+    }
+
     private func row(width: CGFloat, incoming: Bool, chrome: ChatCompactRowGeometry.Chrome = .none) -> ChatCompactRowGeometry {
         ChatCompactRowGeometry(.init(rowWidth: width, isIncoming: incoming, sideButtons: 0, text: .init(size: CGSize(width: 120, height: 17), lastLine: (width: 120, single: true), forcesLine: false), right: .init(date: CGSize(width: 30, height: 14)), chrome: chrome))
     }
@@ -29,14 +35,14 @@ final class ChatHistoryWideLayoutTests: XCTestCase {
         XCTAssertTrue(!out.leading && out.bubbleFrame.maxX == 987 && row(width: 1000, incoming: true).bubbleFrame.minX == 13)
         XCTAssertTrue(builtIn.bubbleGapDelta(attachedBelow: true) == 0 && builtIn.bubbleGapDelta(attachedBelow: false) == 0 && builtIn.avatarLift == 1 && builtIn.fileButton == 40 && builtIn.fileTextInset == 50)
         XCTAssertEqual(ChatRowGeometry.avatarFrame(leftInset: 13, rowHeight: 60, isBubbled: true), CGRect(x: 13, y: 24, width: 36, height: 36))
-        XCTAssertTrue(builtIn.mediaMaxSize == 320 && builtIn.stickerSize == 208 && builtIn.roundVideoSize == 280 && builtIn.wideAvatars == 1)
+        XCTAssertTrue(builtIn.mediaMaxSize == 320 && number("stickerSize", in: builtIn.mediaLayout) == 208 && number("roundVideoSize", in: builtIn.mediaLayout) == 280 && builtIn.wideAvatars == 1)
         XCTAssertEqual(ChatBubbleFonts.current.nameWeight, 500)
         let standardPlate = ChatAccessoryPlate()
-        XCTAssertEqual([builtIn.replyLeadingInset, builtIn.replyTrailingInset, builtIn.replyVerticalInset, builtIn.replyMinimumHeight], [standardPlate.leading, standardPlate.trailing, standardPlate.vertical, standardPlate.minimumHeight])
+        XCTAssertEqual(["replyLeadingInset", "replyTrailingInset", "replyVerticalInset", "replyMinimumHeight"].map { number($0, in: builtIn.replyLayout) }, [standardPlate.leading, standardPlate.trailing, standardPlate.vertical, standardPlate.minimumHeight])
         XCTAssertTrue(ChatCompactChrome.wideAvatarColumn(.group) == 0 && ChatCompactChrome.wideAvatarColumn(.user) == 0)
 
         applyChatTokens(["historyInset": 16, "avatarColumn": 40, "bubbleMaxWidth": 430, "historyWideWidth": 880, "historyColumn": 542])
-        XCTAssertTrue(ChatHistoryMetrics.current.historyInset == 16 && ChatHistoryMetrics.current.bubbleMaxWidth == 430)
+        XCTAssertTrue(ChatHistoryMetrics.current.historyInset == 16 && number("bubbleMaxWidth", in: ChatHistoryMetrics.current.textLayout) == 430)
         let wideIn = row(width: 1000, incoming: true), wideOut = row(width: 1000, incoming: false)
         XCTAssertTrue(wideIn.bubbleFrame.minX == 16 && wideOut.leading && wideOut.bubbleFrame.minX == 16 && wideOut.contentFrame.minX == wideIn.contentFrame.minX)
         let chrome40 = ChatCompactRowGeometry.Chrome(wideAvatarInset: 40)
@@ -61,7 +67,9 @@ final class ChatHistoryWideLayoutTests: XCTestCase {
 
         applyChatTokens(["historyInset": 16, "bubbleGap": 2, "bubbleGroupGap": 8, "avatarSize": 33, "avatarLeft": 14, "avatarLift": 0, "fileButton": 44, "fileButtonGap": 11, "mediaMaxSize": 430, "stickerSize": 256, "roundVideoSize": 240, "nameFontWeight": 600, "replyLeadingInset": 11, "replyMinimumHeight": 40])
         let custom = ChatHistoryMetrics.current
-        XCTAssertTrue(custom.bubbleGapDelta(attachedBelow: true) == -2 && custom.bubbleGapDelta(attachedBelow: false) == 4 && custom.fileButton == 44 && custom.fileTextInset == 55 && custom.mediaMaxSize == 430 && custom.stickerSize == 256 && custom.roundVideoSize == 240 && custom.replyLeadingInset == 11 && custom.replyMinimumHeight == 40 && custom.replyTrailingInset == standardPlate.trailing)
+        XCTAssertTrue(custom.bubbleGapDelta(attachedBelow: true) == -2 && custom.bubbleGapDelta(attachedBelow: false) == 4 && custom.fileButton == 44 && custom.fileTextInset == 55 && custom.mediaMaxSize == 430)
+        XCTAssertTrue(number("stickerSize", in: custom.mediaLayout) == 256 && number("roundVideoSize", in: custom.mediaLayout) == 240)
+        XCTAssertTrue(number("replyLeadingInset", in: custom.replyLayout) == 11 && number("replyMinimumHeight", in: custom.replyLayout) == 40 && number("replyTrailingInset", in: custom.replyLayout) == standardPlate.trailing)
         XCTAssertEqual(ChatRowGeometry.avatarFrame(leftInset: 16, rowHeight: 60, isBubbled: true), CGRect(x: 14, y: 27, width: 33, height: 33))
         XCTAssertEqual(ChatHistoryMetrics.current.avatarSize, 33)
         XCTAssertEqual(ChatBubbleFonts.current.nameWeight, 600)

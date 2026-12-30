@@ -339,9 +339,6 @@ final class GlassGroupTests: WindowTestCase {
     }
 
     func testLazyGlassGridAndBakedGlass() throws {
-        let wasLazy = LoomHostedGlassSlot.lazyHostedGlass
-        defer { LoomHostedGlassSlot.lazyHostedGlass = wasLazy }
-        LoomHostedGlassSlot.lazyHostedGlass = true
         let listView = try makeView("ScrollView { List { for i in range(80) key i { HStack(spacing: 10) { for j in range(3) key j { ZStack { Text(\"g\\(i)-\\(j)\").id(\"t\\(i)-\\(j)\") }.frame(width: 100, height: 90).glass(radius: 16).id(\"c\\(i)-\\(j)\") } }.frame(height: 100).glassGroup().id(\"row\\(i)\") } } }.frame(width: 400, height: 300).id(\"scroll\")")
         let lScroll = try XCTUnwrap(listView.element(id: "scroll"))
         for off: CGFloat in [0, 740, 2220, 1200, 4000, 0] {
@@ -357,8 +354,7 @@ final class GlassGroupTests: WindowTestCase {
 
         let gridSrc = try uiFixture("glass-grid")
         func makeItems(_ n: Int) -> Value { .list((0..<n).map { .record(["id": .int($0)]) }) }
-        for (lazy, mode) in [(true, 0), (false, 0), (false, 1), (false, 2)] {
-            LoomHostedGlassSlot.lazyHostedGlass = lazy
+        for mode in 0...2 {
             let v = try makeView(gridSrc, grouping: false)
             if mode == 0 { v.runtime.set("items", makeItems(150)); v.updateNow() }
             else if mode == 1 {
@@ -388,7 +384,6 @@ final class GlassGroupTests: WindowTestCase {
             v.scroll(sc, by: sc.contentSize.height - 300 - sc.scrollOffset.y); v.updateNow()
             XCTAssertNotNil(v.attachmentLayer(id: "t209"))
         }
-        LoomHostedGlassSlot.lazyHostedGlass = wasLazy
 
         let bakedView = try makeView(uiFixture("glass-baked"))
         let ba = try XCTUnwrap(layer(bakedView, "a").surface?.baked), bc = try XCTUnwrap(layer(bakedView, "c").surface?.baked), bp = try XCTUnwrap(layer(bakedView, "pill").surface?.baked)
@@ -581,12 +576,13 @@ final class GlassGroupTests: WindowTestCase {
 
         for (ls, aspd): (Float, Float) in [(0, 1), (0.5, 1), (1, 0), (1, 0.5)] {
             let sv = try resizingGlass(animation: "")
-            let sc = PlacementClock(sv.renderer), sl = try layer(sv, "member"), sg = try XCTUnwrap(groups.last)
-            sl.speed = ls; sv.renderer.glassMotionPassStart = sc.now
+            _ = PlacementClock(sv.renderer)
+            let sl = try layer(sv, "member"), sg = try XCTUnwrap(groups.last)
+            sl.speed = ls
             let a = CABasicAnimation(keyPath: "bounds"); a.fromValue = NSValue(rect: sl.bounds); a.duration = 1; a.speed = aspd
-            LoomGlassPlacementMotion.recordInstallation(of: a, at: sc.now); sl.add(a, forKey: "testBounds")
+            sl.add(a, forKey: "testBounds")
             CATransaction.begin(); CATransaction.setDisableActions(true); sl.bounds.size.width = 100; CATransaction.commit()
-            sv.renderer.placeGlassGroups(blendingOnly: true); sv.renderer.glassMotionPassStart = nil
+            sv.renderer.placeGlassGroups(blendingOnly: true)
             XCTAssertNil(sg.placements.last?.transition)
             XCTAssertEqual(sg.placements.last?.frame.width, 100)
         }

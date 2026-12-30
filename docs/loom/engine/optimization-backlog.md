@@ -121,7 +121,7 @@ The baseline measured core-animation commits and raster uploads at about 60% of 
 
 | Feature | Flag | Status |
 |---|---|---|
-| Lazy hosted glass | `TG_LOOM_LAZY_GLASS=1` | gifts500 memory 47→29 MB and frames 2x better, but scroll CPU +11–13%. Gift cards now use baked glass (`look: "baked"`), which beats both. Keep the flag for other glass-heavy screens; turn it on only once attach/park costs no more scroll CPU |
+| Lazy hosted glass | `TG_LOOM_LAZY_GLASS=1` | gifts500 memory 47→29 MB and frames 2x better, but scroll CPU +11–13%. Gift cards now use baked glass (`look: "baked"`), which beats both. The flag no longer does anything: a Rust page keeps only the rows near the screen, and their glass with them |
 | Off-main keyed list ops | `TG_LOOM_OFFMAIN_LIST_OPS=1` | See above |
 
 ## Parked as within noise or unproven

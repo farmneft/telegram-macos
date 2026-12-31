@@ -183,18 +183,16 @@ private struct WallpaperChoice {
 final class WallpaperPickerHost: LoomAppDataHost, LoomBoundLibrary {
     static let imagePrefix = "wallpaperPicker:"
     let context: any AccountContextProtocol, selected: Wallpaper, source: WallpaperSource, onComplete: ((TelegramWallpaper?) -> Void)?
-    private let pipeline = LoomImagePipeline(), importer = WallpaperImport()
+    private let importer = WallpaperImport()
     private var choices: [String: WallpaperChoice] = [:], thumbs: [String: Wallpaper] = [:], palette: ColorPalette = theme.colors
-    let images: LoomImageSource
+    private(set) lazy var images: LoomImageSource = {
+        let pictures = loomNamedPictures([.plain(Self.imagePrefix) { [weak self] name, size, scale, deliver in self?.loadThumb(name, size: size, scale: scale, deliver: deliver) }])
+        return LoomChainedImageSource(.prefix(Self.imagePrefix), fallback: (context as? LoomUIContextProviding)?.loomImages, localTransforms: pictures.appliesTransforms) { pictures.loadImage($0, size: $1, scale: $2, options: $3, update: $4) }
+    }()
 
     init?(_ arguments: LoomScreenArguments) {
         guard let context = arguments.context else { return nil }
         (self.context, selected, source, onComplete) = (context, arguments.native("selected") ?? theme.wallpaper.wallpaper, arguments.native("source") ?? .none, arguments.native("complete"))
-        let pipeline = self.pipeline
-        self.images = LoomChainedImageSource(.prefix(Self.imagePrefix), fallback: (context as? LoomUIContextProviding)?.loomImages, localTransforms: pipeline.appliesTransforms) { name, size, scale, options, update in
-            pipeline.loadImage(name, size: size, scale: scale, options: options, update: update)
-        }
-        pipeline.register(Self.imagePrefix) { [weak self] name, size, scale, deliver in self?.loadThumb(name, size: size, scale: scale, deliver: deliver) }
     }
 
     func bind(_ screen: inout LoomScreenConfiguration) {
@@ -269,7 +267,7 @@ final class WallpaperPickerHost: LoomAppDataHost, LoomBoundLibrary {
             update(["ready": true, "items": .list(items.map(\.value)), "phase": .int(context.wallpaperPhase)])
         }).dispose
     }
-    private func loadThumb(_ name: String, size: CGSize, scale: CGFloat, deliver: @escaping LoomImagePipeline.Deliver) -> (() -> Void)? {
+    private func loadThumb(_ name: String, size: CGSize, scale: CGFloat, deliver: @escaping LoomNamedPictures.Deliver) -> (() -> Void)? {
         guard let wallpaper = thumbs[name], size.width > 0, size.height > 0 else { return nil }
         let account = context.account, arguments: TransformImageArguments, signal: Signal<ImageDataTransformation, NoError>
         switch wallpaper {

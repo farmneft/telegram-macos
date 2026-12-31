@@ -76,6 +76,7 @@ public enum AppHooks {
         uiLocalizationFunc = { _NSLocalizedString($0) }
         DateUtils.setDateLocalizationFunc { _NSLocalizedString($0) }
         FormulaText.install()
+        LoomImagePipeline.provideNamedPictures()
     }
 
     public static func install(account: @escaping () -> (any AppAccountContext)?) {

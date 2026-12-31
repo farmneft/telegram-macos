@@ -1,0 +1,141 @@
+file	build	note
+Telegram-Mac/packages-integration/hooks/LoomPluginsInstall.swift	not compiled	by names only: not built on Linux (by names only)
+packages/AIAssistantUI/Sources/AIAssistantUI/AIAssistantBuiltInCard.swift	not compiled	by names only: not built on Linux (by names only)
+packages/AIAssistantUI/Sources/AIAssistantUI/AIAssistantConfirmWidget.swift	not compiled	by names only: not built on Linux (by names only)
+packages/AIAssistantUI/Sources/AIAssistantUI/AIAssistantFailureCard.swift	not compiled	by names only: not built on Linux (by names only)
+packages/AIAssistantUI/Sources/AIAssistantUI/AIAssistantLockdown.swift	not compiled	by names only: not built on Linux (by names only)
+packages/AIAssistantUI/Sources/AIAssistantUI/AIAssistantLoomError.swift	not compiled	by names only: not built on Linux (by names only)
+packages/AIAssistantUI/Sources/AIAssistantUI/AIAssistantPlanWidget.swift	not compiled	by names only: not built on Linux (by names only)
+packages/AIAssistantUI/Sources/AIAssistantUI/AIDuckChatBubbleRenderer.swift	not compiled	by names only: not built on Linux (by names only)
+packages/AppWiring/Sources/AppWiring/ActionWiring.swift	reverted	does not compile: cannot find 'uiLocalizationFunc' in scope
+packages/AppWiring/Sources/AppWiring/PeerMediaWiring.swift	compiled	compiles; left to the maintainers or the holder of AppWiring
+packages/AssistantStudio/Sources/AssistantStudio/AssistantStudio.swift	reverted	does not compile: 'agentTree' is inaccessible due to '@_spi' protection level
+packages/BusinessUI/Sources/BusinessUI/BusinessPage.swift	compiled	compiles; left to the maintainers or the holder of BusinessUI
+packages/CallsUI/Sources/CallsUI/CallNavigationLoomContent.swift	compiled	compiles; changed in a public branch of IMBACOD
+packages/CallsUI/Sources/CallsUI/CallNotices.swift	compiled	compiles; changed in a public branch of IMBACOD
+packages/CallsUI/Sources/CallsUI/CallScreenController.swift	compiled	compiles; changed in a public branch of IMBACOD
+packages/CallsUI/Sources/CallsUI/CallStateMapping.swift	compiled	compiles; changed in a public branch of IMBACOD
+packages/CallsUI/Sources/CallsUI/CallsUIHooks.swift	compiled	compiles; changed in a public branch of IMBACOD
+packages/CallsUI/Sources/CallsUI/DesktopCapturerWindow.swift	compiled	compiles; changed in a public branch of IMBACOD
+packages/CallsUI/Sources/CallsUI/PCallLaunch.swift	compiled	compiles; changed in a public branch of IMBACOD
+packages/CallsUI/Sources/CallsUI/RecentCallsViewController.swift	compiled	compiles; changed in a public branch of IMBACOD
+packages/ChatCore/Sources/ChatCore/ChatHistoryMetrics.swift	compiled	compiles; left to the maintainers or the holder of ChatCore
+packages/ChatCore/Sources/ChatCore/ChatHistoryStatus.swift	compiled	compiles; left to the maintainers or the holder of ChatCore
+packages/ChatCore/Sources/ChatCore/ChatHistoryUIHooks.swift	reverted	does not compile: cannot find type 'CGFloat' in scope
+packages/ChatCore/Sources/ChatCore/ChatInteractionPages.swift	compiled	compiles; left to the maintainers or the holder of ChatCore
+packages/ChatCore/Sources/ChatCore/ChatNavigationHooks.swift	compiled	compiles; left to the maintainers or the holder of ChatCore
+packages/ChatCore/Sources/ChatCore/ChatPresentationDocument.swift	compiled	compiles; left to the maintainers or the holder of ChatCore
+packages/ChatCore/Sources/ChatCore/ChatSendPaymentConfirmation.swift	compiled	compiles; left to the maintainers or the holder of ChatCore
+packages/ChatCore/Sources/ChatCore/InAppLink.swift	compiled	compiles; left to the maintainers or the holder of ChatCore
+packages/ChatInputPanel/Sources/ChatInputPanel/InputContextLoomHost.swift	compiled	compiles; left to the maintainers or the holder of ChatInputPanel
+packages/ChatListUI/Sources/ChatListUI/ChatListLoomRowsCache.swift	compiled	compiles; left to the maintainers or the holder of ChatListUI
+packages/ChatListUI/Sources/ChatListUI/MainTabContainerLoomBar.swift	compiled	compiles; left to the maintainers or the holder of ChatListUI
+packages/ChatMessageContent/Sources/ChatMessageContent/ArticleSlides.swift	reverted	does not compile: cannot find type 'LoomView' in scope
+packages/ChatUI/Sources/ChatUI/ChatCardActions.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatController+MessageBlocksActions.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatController+MessageProcessing.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatController+ModePolicy.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatController+Reading.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatHistoryTextSelectionLoom.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatLoomDrawnWebpageArticle.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatLoomHistoryGeometry.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatLoomHistoryItems.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatLoomHistoryUserInfoItem.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatLoomRichDocumentHost.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatMessageDateHeader.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatPollActions.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatRichTextButtonDraft.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatScreenComposer.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatScreenHeaderLibrary.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatSelectionCopyLoom.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatSendPresentation.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/ChatUserInfoCardContent.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatCompactAdCard.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatCompactCardGeometry.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatCompactChromeComments.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatCompactChromeEdit.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatCompactGiftCardItem.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatCompactGiftCodeCard.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatCompactLocationDrawing.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatCompactServiceCardItem.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatCompactServiceTexts.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatCompactVisibilityBadge.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatLoomDrawnLinkProgress.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatLoomDrawnRichStatus.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatLoomDrawnSeparatorLayout.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatLoomDrawnServiceCardsKinds.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatLoomDrawnTodo.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/ChatUI/Sources/ChatUI/Compact/ChatLoomQuoteLayout.swift	compiled	compiles; left to the maintainers or the holder of ChatUI
+packages/DataUsageUI/Sources/DataUsageUI/NetworkUsageImages.swift	compiled	in the request
+packages/FeatureScreensUI/Sources/FeatureScreensUI/AudioPlayerUI/AudioPlayerLoomLibrary.swift	compiled	in the request
+packages/InputTextView/Sources/InputTextView/InputSwapSuggestionsPanel.swift	compiled	in the request
+packages/InstantPageRendering/Sources/InstantPageRendering/InstantPageV2Layout.swift	reverted	does not compile: cannot find type 'LoomShapedLine' in scope
+packages/LoomPlugins/Sources/LoomPluginsCore/PluginOverlayProfile.swift	reverted	does not compile: cannot find type 'PropKey' in scope
+packages/LoomTelegramAPI/Sources/LoomTelegramAPI/LoomAppData.swift	compiled	in the request
+packages/LoomTelegramAPI/Sources/LoomTelegramAPI/LoomAttachmentCommand.swift	compiled	in the request
+packages/LoomTelegramAPI/Sources/LoomTelegramAPI/LoomEmojiControls.swift	compiled	in the request
+packages/LoomTelegramAPI/Sources/LoomTelegramAPI/LoomListViewport.swift	compiled	in the request
+packages/LoomTelegramAPI/Sources/LoomTelegramAPI/TelegramEventStreams.swift	compiled	in the request
+packages/LoomTelegramAPI/Sources/LoomTelegramAPI/TelegramReadRecords.swift	compiled	in the request
+packages/LoomTelegramAPI/Sources/LoomTelegramAPI/TelegramWriteAPI.swift	compiled	in the request
+packages/LoomTelegramAPI/Sources/TextDetection/TextDetector.swift	compiled	compiles; needs a new LoomApp dependency of TextDetection, left out
+packages/NewsUI/Sources/NewsUI/NewsFeedEntries.swift	compiled	compiles; in an open branch of akamevsworld
+packages/NewsUI/Sources/NewsUI/NewsFeedModel.swift	compiled	compiles; in an open branch of akamevsworld
+packages/NewsUI/Sources/NewsUI/NewsFeedPage.swift	compiled	in the request
+packages/NewsUI/Sources/NewsUI/NewsPostCompactRecord.swift	compiled	compiles; in an open branch of akamevsworld
+packages/NewsUI/Sources/NewsUI/NewsPostFeedback.swift	compiled	in the request
+packages/NewsUI/Sources/NewsUI/NewsPostFeedbackRowItem.swift	compiled	in the request
+packages/NewsUI/Sources/NewsUI/NewsPostFiles.swift	compiled	in the request
+packages/NewsUI/Sources/NewsUI/NewsReactionEffects.swift	compiled	in the request
+packages/NewsUI/Sources/NewsUI/NewsRowMeasurement.swift	compiled	in the request
+packages/NewsUI/Sources/NewsUI/NewsStickyAvatarCoordinator.swift	compiled	compiles; in an open branch of akamevsworld
+packages/PeerInfoUI/Sources/PeerInfoRules/PeerMediaFacts.swift	compiled	compiles; left to the maintainers or the holder of PeerInfoUI
+packages/PeerInfoUI/Sources/PeerInfoRules/PeerMediaNavigation.swift	compiled	compiles; left to the maintainers or the holder of PeerInfoUI
+packages/PeerInfoUI/Sources/PeerInfoUI/ManagedInfoEntries.swift	compiled	compiles; left to the maintainers or the holder of PeerInfoUI
+packages/PeerInfoUI/Sources/PeerInfoUI/PeerInfoBusinessItems.swift	compiled	compiles; left to the maintainers or the holder of PeerInfoUI
+packages/PeerInfoUI/Sources/PeerInfoUI/PeerInfoCardAppearance.swift	reverted	does not compile: cannot find type 'CGFloat' in scope
+packages/PeerInfoUI/Sources/PeerInfoUI/PeerInfoController+BotProfileWidget.swift	compiled	compiles; left to the maintainers or the holder of PeerInfoUI
+packages/PeerInfoUI/Sources/PeerInfoUI/PeerInfoLoomRowsRecords.swift	compiled	compiles; left to the maintainers or the holder of PeerInfoUI
+packages/PeerInfoUI/Sources/PeerInfoUI/PeerInfoManagedArguments.swift	compiled	compiles; left to the maintainers or the holder of PeerInfoUI
+packages/PeerInfoUI/Sources/PeerInfoUI/PeerInfoProfileMusic.swift	compiled	compiles; left to the maintainers or the holder of PeerInfoUI
+packages/PeerInfoUI/Sources/PeerInfoUI/PeerInfoRowPolicy.swift	compiled	compiles; left to the maintainers or the holder of PeerInfoUI
+packages/PeerInfoUI/Sources/PeerInfoUI/PeerMediaBlockRowItem.swift	reverted	does not compile: cannot find type 'LoomLayoutPlan' in scope
+packages/PeerInfoUI/Sources/PeerInfoUI/SimilarChannelsController.swift	compiled	compiles; left to the maintainers or the holder of PeerInfoUI
+packages/PeerModerationUI/Sources/PeerModerationUI/PeerModerationLoomScreens.swift	compiled	in the request
+packages/PlatformMac/Harness/IsolatedXPC/Sources/Host/main.swift	not compiled	by names only: not built on Linux (by names only)
+packages/PollResultsUI/Sources/PollResultsUI/PollMediaBindings.swift	compiled	compiles; changed in a public branch of Just9120
+packages/PremiumUI/Sources/PremiumUI/PremiumShowStatusController.swift	compiled	compiles; left to the maintainers or the holder of PremiumUI
+packages/RichTextEditorViews/Sources/RichTextEditorViews/Canvas/DocumentCanvasView+Emoji.swift	compiled	in the request
+packages/SettingsUI/Sources/SettingsRules/ProxyRules.swift	compiled	compiles; left to the maintainers or the holder of SettingsUI
+packages/SettingsUI/Sources/SettingsUI/AppearanceAssets.swift	compiled	compiles; left to the maintainers or the holder of SettingsUI
+packages/SettingsUI/Sources/SettingsUI/CustomAccentColorModalController.swift	compiled	compiles; left to the maintainers or the holder of SettingsUI
+packages/SettingsUI/Sources/SettingsUI/LoomDeveloperBridgeLibrary.swift	compiled	compiles; left to the maintainers or the holder of SettingsUI
+packages/SettingsUI/Sources/SettingsUI/LoomDeveloperTools.swift	compiled	compiles; left to the maintainers or the holder of SettingsUI
+packages/SettingsUI/Sources/SettingsUI/SelectivePrivacySettingsPeersController.swift	compiled	compiles; left to the maintainers or the holder of SettingsUI
+packages/SettingsUI/Sources/SettingsUI/TwoStepVerificationAccessConfiguration.swift	compiled	compiles; left to the maintainers or the holder of SettingsUI
+packages/StarsUI/Sources/StarsRules/StarsPaymentFormFailure.swift	compiled	in the request
+packages/StarsUI/Sources/StarsUI/PaymentsUI/CheckoutCardProvider.swift	compiled	in the request
+packages/StarsUI/Sources/StarsUI/PaymentsUI/PaymentSheet.swift	compiled	in the request
+packages/StarsUI/Sources/StarsUI/StarGift_SelfAuction_Controller.swift	compiled	compiles; changed in a public branch of idkemty
+packages/StarsUI/Sources/StarsUI/StarLedger.swift	compiled	compiles; changed in a public branch of idkemty
+packages/StarsUI/Sources/StarsUI/StarsMediaItems.swift	reverted	does not compile: cannot find type 'ImageDataTransformation' in scope
+packages/StarsUI/Sources/StarsUI/StarsScreenContext.swift	reverted	does not compile: incorrect argument label in call (have '_:closure:', expected '_:queue:')
+packages/TelegramCoreBackend/Sources/TelegramCoreBackend/LoomAppDataAIAssistant.swift	not compiled	by names only: not built on Linux (by names only)
+packages/TelegramHost/Sources/TelegramStart/TelegramStart.swift	compiled	in the request
+packages/TelegramUtils/Sources/TelegramUtils/QRCode.swift	reverted	does not compile: cannot find type 'CGFloat' in scope
+packages/WalletUI/Sources/WalletUI/WalletCollectibleDetailsModel.swift	not compiled	by names only: not built on Linux (by names only)
+packages/WalletUI/Sources/WalletUI/WalletControllerSupport.swift	not compiled	by names only: not built on Linux (by names only)
+packages/WalletUI/Sources/WalletUI/WalletDestination.swift	not compiled	by names only: not built on Linux (by names only)
+packages/WalletUI/Sources/WalletUI/WalletDiamondHeroView.swift	not compiled	by names only: not built on Linux (by names only)
+packages/WalletUI/Sources/WalletUI/WalletFeatures.swift	not compiled	by names only: not built on Linux (by names only)
+packages/WalletUI/Sources/WalletUI/WalletGiftDepositConfirmation.swift	not compiled	by names only: not built on Linux (by names only)
+packages/WalletUI/Sources/WalletUI/WalletGiftReview.swift	not compiled	by names only: not built on Linux (by names only)
+packages/WalletUI/Sources/WalletUI/WalletHistoryData.swift	not compiled	by names only: not built on Linux (by names only)
+packages/WalletUI/Sources/WalletUI/WalletLoom.swift	not compiled	by names only: not built on Linux (by names only)
+packages/WalletUI/Sources/WalletUI/WalletOnchainGiftActions.swift	not compiled	by names only: not built on Linux (by names only)
+packages/WalletUI/Sources/WalletUI/WalletOnchainGiftReview.swift	not compiled	by names only: not built on Linux (by names only)
+packages/WalletUI/Sources/WalletUI/WalletQuestions.swift	not compiled	by names only: not built on Linux (by names only)
+packages/WalletUI/Sources/WalletUI/WalletRequestData.swift	not compiled	by names only: not built on Linux (by names only)
+packages/WalletUI/Sources/WalletUI/WalletReviewData.swift	not compiled	by names only: not built on Linux (by names only)
+packages/WalletUI/Sources/WalletUI/WalletTransferData.swift	not compiled	by names only: not built on Linux (by names only)
+packages/WalletUI/Sources/WalletUI/WalletUIModels.swift	not compiled	by names only: not built on Linux (by names only)

@@ -336,4 +336,110 @@ final class RecordStepsTests: AppKitTestCase {
             Step(doc: "b", command: ["do": "paste"], run: { _ = $0.performCommand("paste:") }),
             undo], into: folder)
     }
+
+    // MARK: Keys that depend on how lines break
+
+    /// Where each line of each text starts, in UTF-16 from the start of that text.
+    private func lines(_ c: Canvas) -> [[String: Any]] {
+        c.allLeafRegions().map { region in
+            var starts: [Int] = []
+            region.layout.flow.visitLines { line in
+                starts.append(min(region.length, line.paragraphStart + line.range.location))
+                return true
+            }
+            // The flow reports no fragment for the empty line after a last new line.
+            if region.layout.attributedString.string.hasSuffix("\n"), starts.last != region.length { starts.append(region.length) }
+            return ["at": region.globalStart, "starts": starts]
+        }
+    }
+
+    /// What the layout answers about the caret before the key up or down.
+    private func vertical(_ c: Canvas, down: Bool) -> [String: Any] {
+        let head = c.head, here = c.caretRect(forGlobal: head)
+        let place = c.verticalPosition(from: head, down: down), there = c.caretRect(forGlobal: place)
+        var out: [String: Any] = ["place": place, "atEdge": place == head || (down ? there.maxY <= here.maxY + 0.5 : there.minY >= here.minY - 0.5)]
+        if let box = c.resolveBox(at: head)?.box {
+            out["firstLine"] = here.minY <= c.caretRect(forGlobal: box.textStart).minY + 0.5
+            out["lastLine"] = here.maxY >= box.textOrigin.y + box.textLayout.boundingHeight - 1.0
+        }
+        return out
+    }
+
+    private func line(_ verb: String) -> Step {
+        var made = step(verb) { _ in }
+        made.resolve = { c in
+            c.layoutSubtreeIfNeeded()
+            var named: [String: Any] = ["lines": self.lines(c)]
+            if verb.hasPrefix("moveUp") || verb.hasPrefix("moveDown") {
+                // The x the editor keeps between presses of up and down, or the caret's.
+                named["x"] = Double(c.verticalGoal ?? c.caretRect(forGlobal: c.head).midX)
+                named["vertical"] = self.vertical(c, down: verb.hasPrefix("moveDown"))
+            }
+            return (named, { _ = $0.performCommand(verb + ":") })
+        }
+        return made
+    }
+
+    private var lineKeys: [Step] {
+        ["moveUp", "moveDown", "moveToBeginningOfLine", "moveToEndOfLine"].flatMap { [line($0), line($0 + "AndModifySelection")] }
+    }
+
+    private var long: String { "The quick brown fox jumps over the lazy dog while the five boxing wizards jump quickly past a sphinx of black quartz, judging my vow." }
+
+    private var wrapped: [CanvasModelBlock] {
+        [.core(para("a", long)),
+         .core(para("h", "A heading that is long enough to take a second line on this page", style: .heading2)),
+         .core(para("l", long, list: ListMembership(marker: .bullet))),
+         .core(para("e")),
+         .core(.blockQuote(BlockQuote(id: BlockID("q"), children: [para("q1", long), para("q2", "short")]))),
+         .core(codeBlock("c", language: "swift", "let first = 1\n\nlet aMuchLongerName = first + first + first + first + first + first + first\nend")),
+         .core(tableBlock([cell("a1", long), cell("b1", "Two")], [cell("a2", "Three"), cell("b2", "Four and then some more words to wrap")])),
+         .media(RichTextEditorViews.MediaBlock(id: BlockID("m"), kind: .image, mediaID: "photo", caption: [TextRun(text: long)])),
+         .core(para("z", "Emoji 🙂🙂 and にほんご にほんご にほんご にほんご にほんご にほんご にほんご にほんご end"))]
+    }
+
+    func testLines() throws {
+        guard let path = ProcessInfo.processInfo.environment["RECORD_DIR"] else { throw XCTSkip("RECORD_DIR is not set") }
+        let folder = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        func one(_ name: String, _ blocks: [CanvasModelBlock], _ steps: [Step]) { record("lines-" + name, ["a": blocks], steps, into: folder) }
+        func times(_ count: Int, _ verb: String) -> [Step] { (0 ..< count).map { _ in line(verb) } }
+        one("down-and-up", wrapped, [caret(0, 12)] + times(40, "moveDown") + times(40, "moveUp"))
+        one("from-the-end", wrapped, [caret(0, 60)] + times(25, "moveDown") + [caret(8, 30)] + times(25, "moveUp"))
+        var ends: [Step] = []
+        for box in [0, 1, 2, 3, 5, 7, 8] {
+            ends += [caret(box, box == 3 ? 0 : 7), line("moveToEndOfLine"), line("moveToEndOfLine"), line("moveToBeginningOfLine"), line("moveToBeginningOfLine"),
+                     line("moveDown"), line("moveToEndOfLine"), line("moveDown"), line("moveDown"), line("moveUp")]
+        }
+        one("line-ends", wrapped, ends)
+        one("extending", wrapped, [caret(0, 20)] + times(6, "moveDownAndModifySelection") + times(8, "moveUpAndModifySelection")
+            + [line("moveToEndOfLineAndModifySelection"), line("moveToBeginningOfLineAndModifySelection"), line("moveDown"),
+               caret(2, 30), line("moveToEndOfLineAndModifySelection"), line("moveDownAndModifySelection"), line("moveUp"), line("moveDown")])
+        var cells: [Step] = []
+        for (row, column) in [(0, 0), (0, 1), (1, 0), (1, 1)] {
+            cells += [cellCaret(6, row, column)] + times(5, "moveDown") + [cellCaret(6, row, column)] + times(5, "moveUp")
+        }
+        one("table", wrapped, cells)
+        let short = [CanvasModelBlock.core(para("h", "Head", style: .heading2))]
+        one("edges", short, [caret(0, 2)] + times(3, "moveUp") + times(4, "moveDown"))
+        one("trapped", [.core(codeBlock("c", "one\ntwo"))], [caret(0, 1)] + times(3, "moveUp") + [caret(1, 1)] + times(4, "moveDown"))
+    }
+
+    func testLinesRandom() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let path = environment["RECORD_DIR"], let seed = environment["RECORD_SEED"].flatMap(UInt64.init) else { throw XCTSkip("RECORD_SEED is not set") }
+        var random = seed &* 0x9E3779B97F4A7C15
+        func next(_ bound: Int) -> Int { random = random &* 6364136223846793005 &+ 1442695040888963407; return Int((random >> 33) % UInt64(bound)) }
+        let keys = lineKeys
+        let commands = keys + keys + keys + [action("moveLeft"), action("moveRight"), type("a"), type("word "), enter(), action("deleteBackward")]
+        var steps: [Step] = []
+        for _ in 0 ..< 40 {
+            if next(6) == 0 {
+                let a = next(100_000)
+                steps.append(step("select") { c in let x = a % (c.lastRenderableGlobal() + 1); c.selectedGlobalRange = (x, x) })
+            }
+            steps.append(commands[next(commands.count)])
+        }
+        record(String(format: "lines-random%02d", Int(seed)), ["a": wrapped], steps, into: URL(fileURLWithPath: path))
+    }
 }
